@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Babywelt Leipzig: Was geht heute mit Baby?</title>
+<meta name="description" content="Ausflüge, Kurse, Krabbelgruppen und Hilfe für Eltern mit Kindern bis 3 Jahre in Leipzig. Filterbar nach Uhrzeit, Alter, Wetter und Ausstattung, mit Quellenangabe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#EDF2EE; --paper:#FFFFFF; --ink:#16232D; --muted:#56646F; --line:#D3DDD6; --soft:#E3EBE5;
+  --moss:#2B6A54; --moss-d:#1F5141; --lion:#F4C02F; --lion-l:#FCEFC4; --river:#3D6DB5;
+  --open:#1F8A5B; --soon:#C77A00; --closed:#9AA5AD; --termin:#6B5BD6;
+  --r-s:8px; --r-m:14px; --r-l:22px;
+  --f-display:"Bricolage Grotesque",ui-rounded,"Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --shadow:0 1px 0 rgba(22,35,45,.06),0 8px 24px -12px rgba(22,35,45,.28);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--moss-d)}
+:focus-visible{outline:3px solid var(--river);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Kopf ---------- */
+.top{display:flex;align-items:center;gap:16px;padding:14px clamp(16px,3vw,32px);background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
+.brand svg{flex:none}
+.brand b{font:800 22px/1 var(--f-display);letter-spacing:-.02em}
+.brand span{display:block;font:500 13px/1.2 var(--f-body);color:var(--muted);margin-top:3px}
+.search{flex:1;max-width:420px;margin-left:auto;position:relative}
+.search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.iconbtn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:15px;white-space:nowrap}
+.iconbtn[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.iconbtn .cnt{min-width:20px;padding:0 6px;border-radius:999px;background:var(--lion);color:var(--ink);font-size:13px;text-align:center}
+
+/* ---------- Zeitleiste (das Herzstück) ---------- */
+.when{background:var(--ink);color:#fff;padding:18px clamp(16px,3vw,32px) 20px;position:relative;overflow:hidden}
+.when-grid{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:28px;align-items:end;max-width:1500px}
+.clock{font:800 clamp(40px,5vw,60px)/.95 var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.clock small{display:block;font:500 17px/1.3 var(--f-body);letter-spacing:0;color:#B9C6CF;margin-bottom:6px}
+.answer{margin-top:10px;font-size:16px;color:#DDE5EA}
+.answer strong{color:var(--lion);font-weight:700}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.days button{border:1px solid #3A4954;background:transparent;color:#DDE5EA;padding:5px 12px;border-radius:999px;font-size:15px}
+.days button[aria-pressed="true"]{background:#fff;color:var(--ink);border-color:#fff;font-weight:700}
+.days .now{margin-left:auto;border-color:var(--lion);color:var(--lion);font-weight:700}
+.days .now[disabled]{opacity:.45;cursor:default}
+.scrub{position:relative;height:96px}
+.bars{position:absolute;inset:0 0 30px 0;display:flex;align-items:flex-end;gap:3px}
+.bars i{flex:1;background:#33434F;border-radius:4px 4px 0 0;min-height:3px;transition:height .25s ease,background .2s}
+.bars i.on{background:var(--lion)}
+.ticks{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;font-size:13px;color:#8FA0AB;font-variant-numeric:tabular-nums}
+.ticks span{flex:1;text-align:center}
+.scrub input[type=range]{position:absolute;left:0;right:0;bottom:22px;width:100%;margin:0;height:66px;background:transparent;-webkit-appearance:none;appearance:none;cursor:ew-resize}
+.scrub input[type=range]::-webkit-slider-runnable-track{height:66px;background:transparent}
+.scrub input[type=range]::-moz-range-track{height:66px;background:transparent}
+.scrub input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:74px;margin-top:-4px;background:#fff;border-radius:3px;box-shadow:0 0 0 4px rgba(244,192,47,.5)}
+.scrub input[type=range]::-moz-range-thumb{width:6px;height:74px;border:0;background:#fff;border-radius:3px;box-shadow:0 0 0 4px rgba(244,192,47,.5)}
+.scrub input[type=range]:focus-visible{outline:none}
+.scrub input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--lion)}
+.timeopts{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:15px;color:#DDE5EA}
+.timeopts label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.timeopts input{accent-color:var(--lion);width:18px;height:18px}
+
+/* ---------- Layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(360px,480px) 1fr;min-height:calc(100vh - 260px)}
+.panel{background:var(--bg);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.mapwrap{position:sticky;top:69px;height:calc(100vh - 69px)}
+#map{position:absolute;inset:0;background:#DCE5DF}
+.map-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:32px;text-align:center;color:var(--muted)}
+
+/* ---------- Filter ---------- */
+.filters{padding:18px clamp(16px,2vw,24px) 6px;display:grid;gap:16px}
+.fgroup h3{margin:0 0 8px;font:700 15px/1.2 var(--f-body);color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:15px;line-height:1.2;min-height:36px}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--c,#999);flex:none}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
+.chip .n{color:var(--muted);font-size:13px}
+.chip[aria-pressed="true"] .n{color:#B9C6CF}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:3px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:999px;font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--moss);color:#fff;font-weight:700}
+details.more{border-top:1px solid var(--line);padding-top:12px}
+details.more summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:4px;transition:transform .2s}
+details.more[open] summary::after{transform:rotate(-135deg)}
+details.more .inner{display:grid;gap:16px;margin-top:14px}
+.reset{background:none;border:0;color:var(--moss-d);text-decoration:underline;font-size:15px;padding:0}
+
+/* ---------- Ergebnisliste ---------- */
+.reshead{display:flex;align-items:center;gap:10px;padding:14px clamp(16px,2vw,24px);border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:69px;z-index:5}
+.reshead h2{margin:0;font:700 19px/1.2 var(--f-display);letter-spacing:-.01em}
+.reshead select{margin-left:auto;border:1px solid var(--line);border-radius:999px;padding:6px 10px;background:var(--bg);font-size:15px}
+.list{list-style:none;margin:0;padding:12px clamp(12px,2vw,20px) 40px;display:grid;gap:10px}
+.card{position:relative;background:var(--paper);border-radius:var(--r-m);padding:14px 16px 14px 20px;border:1px solid transparent;cursor:pointer;display:grid;gap:6px}
+.card::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:5px;border-radius:0 4px 4px 0;background:var(--c)}
+.card:hover,.card.hl{border-color:var(--c)}
+.card.sel{box-shadow:var(--shadow);border-color:var(--ink)}
+.card h4{margin:0;font:700 18px/1.25 var(--f-display);letter-spacing:-.01em;padding-right:34px}
+.card .meta{font-size:14px;color:var(--muted)}
+.card .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px}
+.card .fav{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--muted)}
+.card .fav[aria-pressed="true"]{color:#D2435B}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st-open{color:var(--open)} .st-soon{color:var(--soon)} .st-later{color:var(--river)} .st-closed{color:var(--closed)} .st-termin{color:var(--termin)}
+.tag{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink)}
+.tag.free{background:var(--lion-l)}
+.tag.warn{background:#FBE7D3;color:#8A4B00}
+.dist{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.empty{padding:28px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;font:700 19px/1.3 var(--f-display);color:var(--ink);margin-bottom:6px}
+.empty .acts{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+
+/* ---------- Ansicht, Wochenplan, Kalender ---------- */
+.viewbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px clamp(16px,2vw,24px);border-top:1px solid var(--line)}
+.agenda{list-style:none;margin:0;padding:8px clamp(12px,2vw,20px) 40px;display:grid;gap:18px}
+.agenda h3{margin:8px 0 8px;font:700 17px/1.2 var(--f-display);display:flex;justify-content:space-between;align-items:baseline}
+.agenda h3 small{font:400 14px var(--f-body);color:var(--muted)}
+.agenda ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ag{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;background:var(--paper);border-radius:var(--r-s);padding:10px 10px 10px 14px;border-left:5px solid var(--c);cursor:pointer}
+.ag:hover{box-shadow:var(--shadow)}
+.ag-t{font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.ag-n{font-size:15px;line-height:1.3}
+.ag-n small{display:block;color:var(--muted);font-size:13px}
+.ag.past{opacity:.5}
+.ag.now .ag-t{color:var(--open)}
+.calbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;color:var(--ink);flex:none}
+.calbtn:hover{border-color:var(--ink)}
+.ses{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.ses li{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:var(--r-s);padding:8px 8px 8px 12px}
+.ses b{font-variant-numeric:tabular-nums}
+.ses small{display:block;color:var(--muted);font-size:13px}
+.btn.sm{padding:7px 12px;font-size:14px}
+
+/* ---------- Kartenmarker ---------- */
+.pin{display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .15s}
+.pin.closed{filter:grayscale(.85) opacity(.55)}
+.pin.big{transform:rotate(-45deg) scale(1.45)}
+.leaflet-tooltip.tt{font:700 14px/1.2 var(--f-body);padding:6px 9px;border-radius:8px;border:0;box-shadow:var(--shadow)}
+.legend{position:absolute;left:12px;bottom:24px;z-index:500;background:rgba(255,255,255,.95);border-radius:var(--r-m);padding:10px 12px;font-size:13px;box-shadow:var(--shadow);display:grid;gap:4px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.maptools{position:absolute;right:12px;top:12px;z-index:500;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.maptools .iconbtn{box-shadow:var(--shadow)}
+
+/* ---------- Detail ---------- */
+.detail{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:var(--paper);z-index:60;box-shadow:-20px 0 50px -20px rgba(0,0,0,.35);transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;visibility:hidden}
+.detail.open{transform:none;visibility:visible}
+.scrim{position:fixed;inset:0;background:rgba(22,35,45,.35);z-index:55;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.d-head{padding:22px 24px 18px;background:var(--c);color:#fff;position:relative}
+.d-head .cat{font-size:14px;font-weight:700;opacity:.9}
+.d-head h2{margin:6px 0 4px;font:800 30px/1.08 var(--f-display);letter-spacing:-.02em;padding-right:44px}
+.d-head .where{font-size:15px;opacity:.92}
+.d-close{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;display:grid;place-items:center}
+.d-body{overflow:auto;padding:20px 24px 28px;display:grid;gap:20px;align-content:start}
+.d-body p{margin:0;max-width:62ch}
+.d-sec h3{margin:0 0 8px;font:700 15px/1.2 var(--f-body);color:var(--muted)}
+.tip{background:var(--lion-l);border-radius:var(--r-m);padding:14px 16px}
+.tip h3{color:#6B5300}
+.unc{border:1px dashed #C77A00;color:#7A4A00;border-radius:var(--r-m);padding:10px 14px;font-size:15px}
+.week{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.week td{padding:5px 0;border-bottom:1px solid var(--soft)}
+.week td:first-child{width:46px;color:var(--muted)}
+.week tr.today td{font-weight:700;color:var(--ink)}
+.week tr.today td:first-child{color:var(--ink)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:15px;margin:0}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0}
+.feats{display:flex;flex-wrap:wrap;gap:6px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none}
+.btn.primary{background:var(--ink);color:#fff}
+.src{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+.src a{word-break:break-word}
+
+/* ---------- Fuß ---------- */
+footer{padding:28px clamp(16px,3vw,32px) 40px;font-size:14px;color:var(--muted);border-top:1px solid var(--line);background:var(--paper)}
+footer p{max-width:80ch;margin:0 0 10px}
+footer details summary{cursor:pointer;font-weight:700;color:var(--ink)}
+footer ol{columns:2 320px;padding-left:20px;margin:12px 0 0}
+footer li{break-inside:avoid;margin-bottom:4px}
+
+.mobile-only{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;transition:.25s;z-index:80;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .top{flex-wrap:wrap;gap:10px;position:static}
+  .search{order:3;max-width:none;flex-basis:100%}
+  .brand span{display:none}
+  .when-grid{grid-template-columns:1fr;gap:14px}
+  .layout{grid-template-columns:1fr}
+  .panel{border-right:0}
+  .mapwrap{position:fixed;inset:0;top:0;height:100%;z-index:40;display:none}
+  body.show-map .mapwrap{display:block}
+  .mobile-only{display:inline-flex}
+  .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:45;box-shadow:var(--shadow);background:var(--ink);color:#fff;border-color:var(--ink);padding:12px 20px}
+  .reshead{top:0}
+  .detail{top:auto;bottom:0;height:88%;width:100%;border-radius:var(--r-l) var(--r-l) 0 0;transform:translateY(105%);overflow:hidden}
+  .legend{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="Babywelt Leipzig, Startseite">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#F4C02F"/><circle cx="20" cy="22" r="10" fill="#16232D"/><circle cx="16.5" cy="21" r="1.6" fill="#fff"/><circle cx="23.5" cy="21" r="1.6" fill="#fff"/><path d="M16.5 25.5c2 1.6 5 1.6 7 0" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M20 12c0-3 3-4 4-2" stroke="#16232D" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <div><b>Babywelt Leipzig</b><span>Für Eltern mit Kindern bis 3 Jahre</span></div>
+  </a>
+  <label class="search"><span class="sr">Suchen</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Ort, Stadtteil oder Stichwort, z. B. Schwimmen">
+  </label>
+  <button class="iconbtn" id="favBtn" aria-pressed="false" title="Nur gemerkte Orte zeigen">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>
+    Merkliste <span class="cnt" id="favCnt">0</span>
+  </button>
+</header>
+
+<section class="when" aria-label="Zeitpunkt wählen">
+  <div class="when-grid">
+    <div>
+      <div class="clock" aria-live="polite"><small id="dayLabel">Heute</small><span id="timeLabel">10:00</span></div>
+      <div class="answer" id="answer">&nbsp;</div>
+    </div>
+    <div>
+      <div class="days" id="days" role="group" aria-label="Wochentag"></div>
+      <div class="scrub">
+        <div class="bars" id="bars" aria-hidden="true"></div>
+        <label class="sr" for="time">Uhrzeit</label>
+        <input id="time" type="range" min="360" max="1260" step="15" value="600">
+        <div class="ticks" aria-hidden="true"><span>6</span><span>8</span><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span><span>20</span></div>
+      </div>
+      <div class="timeopts">
+        <label><input type="checkbox" id="openOnly" checked> Nur zeigen, was zu dieser Zeit offen ist</label>
+        <label><input type="checkbox" id="showTermin" checked> Kurse und Termine ohne feste Öffnungszeit einblenden</label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="layout">
+  <aside class="panel">
+    <div class="filters">
+      <div class="fgroup">
+        <h3>Wie alt ist euer Kind?</h3>
+        <div class="chips" id="ages" role="group" aria-label="Alter"></div>
+      </div>
+      <div class="fgroup">
+        <h3>Worauf habt ihr Lust?</h3>
+        <div class="chips" id="cats" role="group" aria-label="Art des Angebots"></div>
+      </div>
+      <div class="fgroup">
+        <h3>Wetter</h3>
+        <div class="seg" id="weather" role="group" aria-label="Drinnen oder draußen">
+          <button data-v="all" aria-pressed="true">Egal</button>
+          <button data-v="in" aria-pressed="false">Drinnen, es regnet</button>
+          <button data-v="out" aria-pressed="false">Raus an die Luft</button>
+        </div>
+      </div>
+      <details class="more" id="more">
+        <summary>Was ihr unbedingt braucht <span class="tag" id="needCnt" hidden></span></summary>
+        <div class="inner">
+          <div class="chips" id="feats" role="group" aria-label="Ausstattung"></div>
+          <div class="chips" role="group" aria-label="Kosten und Anmeldung">
+            <button class="chip" id="freeOnly" aria-pressed="false">Kostenlos</button>
+            <button class="chip" id="noBooking" aria-pressed="false">Ohne Anmeldung</button>
+          </div>
+        </div>
+      </details>
+      <div><button class="reset" id="reset" hidden>Alle Filter zurücksetzen</button></div>
+    </div>
+
+    <div class="viewbar">
+      <div class="seg" id="view" role="group" aria-label="Ansicht">
+        <button data-v="list" aria-pressed="true">Liste</button>
+        <button data-v="week" aria-pressed="false">Wochenplan der Gruppen</button>
+      </div>
+      <button class="iconbtn" id="icsAll" title="Alle regelmäßigen Termine der aktuellen Auswahl als Kalenderdatei laden">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span id="icsAllLabel">Alle Termine in den Kalender</span>
+      </button>
+    </div>
+    <div class="reshead">
+      <h2 id="resCount">Angebote</h2>
+      <label class="sr" for="sort">Sortierung</label>
+      <select id="sort">
+        <option value="rec">Jetzt passend</option>
+        <option value="dist">Entfernung</option>
+        <option value="name">Name A-Z</option>
+        <option value="free">Kostenlose zuerst</option>
+      </select>
+    </div>
+    <ul class="list" id="list" aria-live="polite"></ul>
+  </aside>
+
+  <div class="mapwrap" id="mapwrap">
+    <div id="map" aria-label="Karte von Leipzig mit allen Angeboten"></div>
+    <div class="maptools">
+      <button class="iconbtn mobile-only" id="closeMap">Zur Liste</button>
+      <button class="iconbtn" id="locate">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        In meiner Nähe
+      </button>
+      <button class="iconbtn" id="surprise">Überrasch uns</button>
+    </div>
+    <div class="legend" id="legend" aria-hidden="true"></div>
+  </div>
+</main>
+
+<button class="iconbtn fab mobile-only" id="openMap">Karte zeigen</button>
+
+<div class="scrim" id="scrim"></div>
+<aside class="detail" id="detail" role="dialog" aria-modal="true" aria-labelledby="dTitle" tabindex="-1"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<footer>
+  <p><strong>Datenstand 10. Dezember 2026.</strong> Alle Angaben wurden auf den verlinkten Seiten der Anbieter oder der Stadt Leipzig recherchiert, ohne Gewähr. Öffnungszeiten ändern sich, besonders an Feiertagen und zwischen den Jahren. Bitte vor dem Besuch die Quelle prüfen. Einträge mit dem Hinweis „bitte prüfen“ hatten widersprüchliche oder unvollständige Angaben.</p>
+  <p>Kalenderdateien (.ics) enthalten Serien bis 31. Juli 2027. Heiligabend, Silvester und die sächsischen Feiertage sind ausgenommen, Schulferien und kurzfristige Ausfälle nicht.</p>
+  <p>Karte: Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende. Schrift: Atkinson Hyperlegible (Braille Institute), Bricolage Grotesque.</p>
+  <details><summary>Quellenverzeichnis aller Einträge</summary><ol id="sources"></ol></details>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const DATA = [
+{n:"Zoo Leipzig",c:"tiere",d:"Großer Zoo nahe der Innenstadt mit sechs Erlebniswelten, der Tropenhalle Gondwanaland und mehreren Streichelgehegen (Streichelkral im Kiwara-Dorf, El Ranchito). Spielplätze wie die Bärenburg und Restaurants mit Spielecken.",a:"Pfaffendorfer Straße 29, 04105 Leipzig",q:"Zentrum-Nord",ll:[51.3485,12.371],age:[0,36],p:"teurer",pn:"Winter: Erw. 23 €, Kinder 6-16 J. 15 €, unter 6 J. frei",h:"Mo-So 09:00-17:00",hn:"Winterzeiten bis 20.3. Am 24.12. und 31.12. nur 9-15 Uhr, im Sommer bis 18 oder 19 Uhr.",i:false,b:false,f:["wickeln","stillen","kinderwagen","cafe","barrierefrei","geschwister"],url:"https://www.zoo-leipzig.de/",src:"https://www.zoo-leipzig.de/zoobesuch-planen/zoobesuch-mit-kindern/",srcL:"Zoo Leipzig: Zoobesuch mit Kindern",tip:"Kinderwagen darf nicht nach Gondwanaland und Feuerland, dort hilft eine Trage. Im Safari-Büro gibt es eine ruhige Stillecke."},
+{n:"Wildpark Leipzig",c:"tiere",d:"Städtischer Wildpark im südlichen Auwald, rund 46 ha groß, mit etwa 25 heimischen Tierarten wie Wisent, Luchs, Rot- und Schwarzwild. Der Eintritt ist frei.",a:"Koburger Straße 12, 04277 Leipzig",q:"Connewitz",ll:[51.2998,12.3785],age:[0,36],p:"frei",pn:"Eintritt frei",h:"Mo-So 09:00-17:00",hn:"1.11.-15.3. täglich 9-17 Uhr, sonst 9-19 Uhr. Letzter Einlass eine Stunde vor Schluss.",i:false,b:false,f:["kinderwagen","geschwister"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/wildpark",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/wildpark",srcL:"Stadt Leipzig: Wildpark",tip:"Bus 70 oder 107 bis Haltestelle Wildpark. Rechtzeitig vor Schließung zurück am Drehtor sein.",u:true},
+{n:"Haustierfarm im Wildpark",c:"tiere",d:"Bauernhof mit Haustierrassen aus verschiedenen Ländern direkt am Wildpark. Für kleine Kinder gibt es Ponyreiten.",a:"Koburger Straße 12, 04277 Leipzig",q:"Connewitz",ll:[51.2992,12.3772],age:[6,36],p:"günstig",pn:"Erw. 12 €, Kinder 1-14 J. 5 €, Familie 30 €",h:null,hn:"Täglich ab 10 Uhr, je nach Saison und Wetter. Eine Schließzeit nennt die Website nicht. Ponyreiten ab 11 Uhr.",i:false,b:false,f:["geschwister"],url:"https://haustierfarm-leipzig.com/",src:"https://haustierfarm-leipzig.com/ueber-uns-2/",srcL:"Haustierfarm Leipzig: Über uns",tip:"Lässt sich gut mit dem kostenlosen Wildpark verbinden. Hunde sind nicht erlaubt.",u:true},
+{n:"Zoo-Schaufenster im Rosental",c:"tiere",d:"Vom Rosental aus schaut man kostenlos über die Zoogrenze auf Lamas, Kamele, Strauße und andere Tiere der Savanne. Ein kurzer Tierausflug mit dem Kinderwagen.",a:"Rosental, 04105 Leipzig",q:"Zentrum-Nordwest",ll:[51.3508,12.3655],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Öffentliche Parkanlage, frei zugänglich.",i:false,b:false,f:["kinderwagen"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/rosental",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/rosental",srcL:"Stadt Leipzig: Rosental",tip:"Für Kleinkinder oft genauso spannend wie der Zoo. Gut mit dem Spielplatz am Louise-Otto-Peters-Platz verbinden."},
+{n:"Clara-Zetkin-Park",c:"natur",d:"Leipzigs größte Parkanlage nahe der Innenstadt, mit Johannapark, Scheibenholz und Palmengarten. Teiche, breite Alleen, ein Parkcafé und mehrere Spielplätze.",a:"Anton-Bruckner-Allee, 04107 Leipzig",q:"Zentrum-Süd",ll:[51.333,12.356],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Öffentlicher Park, jederzeit zugänglich.",i:false,b:false,f:["kinderwagen","cafe","geschwister"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/clara-zetkin-park",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/clara-zetkin-park",srcL:"Stadt Leipzig: Clara-Zetkin-Park",tip:"Tram 1, 2, 14 bis Marschnerstraße. Die asphaltierten Hauptwege sind ideal für die Einschlafrunde."},
+{n:"Rosental",c:"natur",d:"Historischer Landschaftspark mit Resten des Auwalds, großer Wiese, Aussichtsturm und Blick in den Zoo. Im Winter wird die Nordseite des Hügels zur Rodelbahn.",a:"Rosental, 04105 Leipzig",q:"Zentrum-Nordwest",ll:[51.3528,12.3600],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Öffentlicher Park, jederzeit zugänglich.",i:false,b:false,f:["kinderwagen","geschwister"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/rosental",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/rosental",srcL:"Stadt Leipzig: Rosental",tip:"Tram 12 bis Zoo. Bei Schnee lohnt sich der Rodelhang für die erste Schlittenfahrt."},
+{n:"Auwald Lützschena mit Auwaldstation",c:"natur",d:"Am Eingang zum Naturschutzgebiet Burgaue liegt die Auwaldstation mit Ausstellung und Familienexkursionen. Von dort startet der Auwald-Erlebnispfad als Rundweg.",a:"Schloßweg 11, 04159 Leipzig",q:"Lützschena-Stahmeln",ll:[51.3858,12.269],age:[0,36],p:"frei",pn:"Wald frei, einzelne Veranstaltungen kostenpflichtig",h:"Di-Fr 09:00-16:00 | Sa-So 10:00-16:00",hn:"Zeiten der Ausstellung in der Station (Winter). Der Wald selbst ist frei zugänglich.",i:false,b:false,f:["kinderwagen"],url:"https://www.auwaldstation.de/",src:"https://www.auwaldstation.de/seite/812252/kontakt-anfahrt.html",srcL:"Auwaldstation: Kontakt und Anfahrt",tip:"Mit dem Auto am Schlosshof parken (Schlossweg 9). Die Tram-Haltestelle Lützschena ist nicht barrierefrei.",u:true},
+{n:"Cospudener See, Seerundweg",c:"natur",d:"Asphaltierter Rundweg von rund 11 km, von Leipzig Tourismus als kinderwagentauglich geführt. Unterwegs liegen Nordstrand, Bisongehege, Aussichtsturm und Hafen Zöbigker.",a:"Nordstrand Cospudener See, Leipzig",q:"Stadtgrenze Markkleeberg",ll:[51.2712,12.338],age:[0,36],p:"frei",pn:"kostenlos, Parkplätze teils gebührenpflichtig",h:"always",hn:"Uferweg frei zugänglich.",i:false,b:false,f:["kinderwagen","cafe","parken"],url:"https://www.leipzig.travel/tour/seerundweg-am-cospudener-see",src:"https://www.leipzig.travel/tour/seerundweg-am-cospudener-see",srcL:"Leipzig Tourismus: Seerundweg",tip:"Die ganze Runde ist mit Kleinkind lang. Ein Teilstück ab Nordstrand reicht meist.",u:true},
+{n:"Kulkwitzer See",c:"natur",d:"Klarer See am Rand von Grünau mit etwa 8 km flachem Rundweg, Spielplätzen und Bootsverleih am Ufer.",a:"Kulkwitzer See, Zugang Lausen, 04207 Leipzig",q:"Lausen-Grünau",ll:[51.3075,12.25],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Uferweg frei zugänglich.",i:false,b:false,f:["kinderwagen","geschwister"],url:"https://www.leipzig.de/freizeit-kultur-und-tourismus/seen-fluesse-und-gewaesser/kulkwitzer-see",src:"https://www.leipzig.de/freizeit-kultur-und-tourismus/seen-fluesse-und-gewaesser/kulkwitzer-see",srcL:"Stadt Leipzig: Kulkwitzer See",tip:"Tram 1 bis Lausen. Im Sommer Sonnenschutz einpacken, viele Abschnitte haben keinen Schatten."},
+{n:"Botanischer Garten, Freiland",c:"natur",d:"Rund drei Hektar Pflanzen aus vielen Vegetationszonen, das Freigelände ist kostenlos. Gut für eine kurze, ruhige Runde mit dem Kinderwagen.",a:"Linnéstraße 1, 04103 Leipzig",q:"Zentrum-Südost",ll:[51.329,12.392],age:[0,36],p:"frei",pn:"Freiland kostenlos",h:"Mo-So 10:00-16:00",hn:"Nov.-Feb. 10-16 Uhr laut Leipzig Tourismus, andere Quellen nennen 9-16 Uhr. Sommer bis 20 Uhr.",i:false,b:false,f:["kinderwagen"],url:"https://www.lw.uni-leipzig.de/botanischer-garten",src:"https://www.leipzig.travel/poi/botanischer-garten-der-universitaet-leipzig",srcL:"Leipzig Tourismus: Botanischer Garten",tip:"Toiletten sind nur offen, wenn auch die Gewächshäuser offen haben. Im Winter vorher wickeln.",u:true},
+{n:"Apothekergarten im Friedenspark",c:"natur",d:"Gut 3000 m² großer Heilpflanzengarten mit über 300 Arznei-, Heil- und Giftpflanzen in formalen Beeten. Klein, ruhig und gut befahrbar.",a:"Friedenspark, 04103 Leipzig",q:"Zentrum-Südost",ll:[51.327,12.3955],age:[0,36],p:"frei",pn:"Eintritt frei",h:"Mo-So 09:00-16:00",hn:"Laut leipzig.de Nov.-Feb. 9-16 Uhr. Leipzig Tourismus führt ihn nur von März bis Oktober, im Winter evtl. geschlossen.",i:false,b:false,f:["kinderwagen"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/friedenspark/apothekergarten",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/friedenspark/apothekergarten",srcL:"Stadt Leipzig: Apothekergarten",tip:"Hier wachsen auch Giftpflanzen. Krabbelkinder nicht an den Beeten zupfen lassen.",u:true},
+{n:"Palmengarten",c:"natur",d:"Ehemaliger Palmengarten von 1899 am Westrand des Clara-Zetkin-Parks mit Teich, gusseisernem Pavillon und alten Bäumen. Mit inklusivem Spielplatz.",a:"Palmengarten, nahe Angerbrücke, 04177 Leipzig",q:"Lindenau",ll:[51.3378,12.3495],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Öffentliche Parkanlage.",i:false,b:false,f:["kinderwagen"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/clara-zetkin-park/palmengarten",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/clara-zetkin-park/palmengarten",srcL:"Stadt Leipzig: Palmengarten",tip:"Tram 3, 7, 8, 15 bis Angerbrücke."},
+{n:"Lene-Voigt-Park",c:"natur",d:"Etwa 800 m langer Stadtteilpark auf dem ehemaligen Eilenburger Bahnhof mit großer Wiese, Spiel- und Sportflächen.",a:"zwischen Gerichtsweg und Riebeckstraße, 04317 Leipzig",q:"Reudnitz-Thonberg",ll:[51.3345,12.405],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Öffentlicher Park.",i:false,b:false,f:["kinderwagen","geschwister"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/lene-voigt-park",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/lene-voigt-park",srcL:"Stadt Leipzig: Lene-Voigt-Park",tip:"Tram 12, 15 bis Gutenbergplatz. Lang und eben, gut zum Einschlafschieben."},
+{n:"Mariannenpark",c:"natur",d:"Denkmalgeschützter Volkspark mit Rosengarten, großer Tummelwiese, zwei Spielplätzen und einem bekannten Rodelberg.",a:"nahe Stannebeinplatz, 04347 Leipzig",q:"Schönefeld-Abtnaundorf",ll:[51.3605,12.414],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Öffentlicher Park.",i:false,b:false,f:["kinderwagen","geschwister"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/mariannenpark",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/mariannenpark",srcL:"Stadt Leipzig: Mariannenpark",tip:"Tram 1 bis Stannebeinplatz. Bei Schnee ideal für die ersten Schlittenfahrten."},
+{n:"Erholungspark Lößnig-Dölitz",c:"natur",d:"Weitläufiges Naherholungsgebiet mit Teichen, Waldarboretum, großen Wiesen und Spielplätzen. Das Wegenetz ist kinderwagengeeignet.",a:"nahe Endstelle Lößnig, 04279 Leipzig",q:"Lößnig",ll:[51.295,12.399],age:[0,36],p:"frei",pn:"kostenlos",h:"always",hn:"Öffentliche Grünanlage.",i:false,b:false,f:["kinderwagen","cafe","geschwister"],url:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/erholungspark-loessnig-doelitz",src:"https://www.leipzig.de/leben-in-leipzig/natur-und-umwelt/parks-waelder-und-friedhoefe/parks-und-gruenanlagen/erholungspark-loessnig-doelitz",srcL:"Stadt Leipzig: Erholungspark Lößnig-Dölitz",tip:"Tram 10, 16 bis Endstelle Lößnig. Am Stauteich gibt es Wasservögel zu sehen."},
+{n:"Spielplatz Rennbahnweg",c:"spielplatz",d:"Einer der beliebtesten Spielplätze Leipzigs mit eigenem Kleinstkindbereich: Spielberg mit Minirutsche, Sandbaustelle, Eltern-Kind-Schaukel und Nestschaukel. Im Sommer mit Wassermatschbereich.",a:"Rennbahnweg, 04107 Leipzig (Clara-Zetkin-Park)",q:"Zentrum-Süd",ll:[51.33,12.3555],age:[6,36],p:"frei",pn:"kostenlos",h:"public",hn:"Öffentlicher Spielplatz. Das Wasser ist im Winter abgestellt.",i:false,b:false,f:["kinderwagen","cafe","parken","geschwister"],url:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-rennbahnweg",src:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-rennbahnweg",srcL:"Stadt Leipzig: Spielplatz Rennbahnweg",tip:"Kiosk und Toiletten direkt am Platz. Bus 89 bis Telemannstraße."},
+{n:"Spielplatz Palmengarten",c:"spielplatz",d:"Inklusive Spiellandschaft „Lichtung im Dschungel“ mit Bereich für die Kleinen, Krabbelschlange, Nestschaukel und Sandkasten. Dazu historische Geräte wie der Betonelefant.",a:"im Palmengarten, 04177 Leipzig",q:"Lindenau",ll:[51.3366,12.3468],age:[6,36],p:"frei",pn:"kostenlos",h:"public",hn:"Öffentlicher Spielplatz.",i:false,b:false,f:["kinderwagen","barrierefrei","parken"],url:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-palmengarten",src:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-palmengarten",srcL:"Stadt Leipzig: Spielplatz Palmengarten",tip:"Die Krabbelschlange passt schon für Kinder, die gerade krabbeln."},
+{n:"Spielplatz Louise-Otto-Peters-Platz",c:"spielplatz",d:"Leipzigs erster öffentlicher Spielplatz von 1870 im Rosental, Anfang der 1990er neu gestaltet. Nestschaukel, Sandspielhaus, Sandtische und Holzfiguren.",a:"Zöllnerweg / Leibnizweg, 04105 Leipzig",q:"Zentrum-Nordwest",ll:[51.3478,12.364],age:[9,36],p:"frei",pn:"kostenlos",h:"public",hn:"Öffentlicher Spielplatz.",i:false,b:false,f:["kinderwagen","parken"],url:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-louise-otto-peters-platz",src:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-louise-otto-peters-platz",srcL:"Stadt Leipzig: Spielplatz Louise-Otto-Peters-Platz",tip:"Danach noch zum Zoo-Schaufenster im Rosental spazieren."},
+{n:"Spielplatz Johannapark",c:"spielplatz",d:"Kleinerer, ruhiger Spielplatz nahe dem Zentrum mit Wipptieren, Nestschaukel, Spieltischen und Sandfläche. Gut ab dem Krabbelalter.",a:"Ferdinand-Lassalle-Straße, 04109 Leipzig",q:"Zentrum-West",ll:[51.336,12.361],age:[9,36],p:"frei",pn:"kostenlos",h:"public",hn:"Öffentlicher Spielplatz.",i:false,b:false,f:["kinderwagen","parken"],url:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-johannapark",src:"https://www.leipzig.de/kultur-und-freizeit/spielplaetze/detail/projekt/spielplatz-johannapark",srcL:"Stadt Leipzig: Spielplatz Johannapark",tip:"Wenn am Rennbahnweg viel los ist, ist es hier meist ruhiger."},
+{n:"Panometer Leipzig",c:"ausflug",d:"360-Grad-Panorama von Yadegar Asisi in einem ehemaligen Gasometer, derzeit mit ANTARKTIS. Alle Ausstellungsbereiche sind ebenerdig, nur der Besucherturm hat Treppen.",a:"Richard-Lehmann-Straße 114, 04275 Leipzig",q:"Connewitz",ll:[51.317,12.388],age:[0,36],p:"mittel",pn:"Erw. 16 €, Kinder 6-16 J. 8 €, unter 6 J. frei",h:"Mo-So 10:00-17:00",hn:"Täglich, auch an Feiertagen. Letzter Einlass 16 Uhr.",i:true,b:false,f:["cafe","parken","barrierefrei","kinderwagen"],url:"https://www.panometer.de/leipzig",src:"https://www.panometer.de/leipzig/tickets-und-preise",srcL:"Panometer: Tickets und Preise",tip:"Tickets nur an der Kasse vor Ort. Kostenlose Parkplätze, am Wochenende aber voll."},
+{n:"Naturkundemuseum Leipzig",c:"ausflug",d:"Städtisches Museum mit Tierpräparaten, Geologie und Archäologie, Eintritt kostenlos. Für Kinder gibt es regelmäßig die „Entdeckerzeit“.",a:"Lortzingstraße 3, 04105 Leipzig",q:"Zentrum-Nord",ll:[51.3455,12.3712],age:[12,36],p:"frei",pn:"Ausstellungen kostenfrei",h:"Di-So 09:00-18:00",hn:"Auch an Feiertagen. Geschlossen an Heiligabend, Silvester und Neujahr.",i:true,b:false,f:["geschwister"],url:"https://naturkundemuseum.leipzig.de/",src:"https://naturkundemuseum.leipzig.de/museum/besuchsinformationen",srcL:"Naturkundemuseum: Besuchsinformationen",tip:"Kein Aufzug: obere Etagen nur ohne Kinderwagen. Trage mitnehmen."},
+{n:"GRASSI Museum für Angewandte Kunst",c:"ausflug",d:"Kunstgewerbemuseum am Johannisplatz, die ständigen Ausstellungen sind kostenlos. Ein Ausflug ins Warme für Eltern, die mit dem Baby in Ruhe schauen möchten.",a:"Johannisplatz 5-11, 04103 Leipzig",q:"Zentrum-Südost",ll:[51.3375,12.387],age:[0,36],p:"frei",pn:"Dauerausstellung frei, Sonderausstellung Erw. 10 €",h:"Di-So 10:00-18:00 | Mi 10:00-20:00",hn:"Dauerausstellungen erst ab 12 Uhr, Sonderausstellung ab 10 Uhr.",i:true,b:false,f:[],url:"https://www.grassimak.de/",src:"https://www.grassimak.de/besuch/",srcL:"GRASSI MAK: Besuch",tip:"Gut für den Mittagsschlaf im Kinderwagen. Aufzug und Wickelraum vorher erfragen.",u:true},
+{n:"Gewächshäuser und Schmetterlingshaus",c:"ausflug",d:"Tropische Gewächshäuser mit Schmetterlingshaus des Botanischen Gartens. Bei Kleinkindern sind die frei fliegenden Schmetterlinge besonders beliebt.",a:"Linnéstraße 1, 04103 Leipzig",q:"Zentrum-Südost",ll:[51.3296,12.3932],age:[0,36],p:"günstig",pn:"Erw. 5 €, Familie 12 €, Kinder bis 6 J. frei",h:"closed",hn:"Winterpause Nov.-Feb., laut Uni-Meldung bis 12.2.2027. Ab März Di-Fr 13-16 Uhr, Sa/So 10-16 Uhr.",i:true,b:false,f:["kinderwagen"],url:"https://www.lw.uni-leipzig.de/botanischer-garten",src:"https://www.leipzig.travel/poi/botanischer-garten-der-universitaet-leipzig",srcL:"Leipzig Tourismus: Botanischer Garten",tip:"Für Dezember nicht einplanen. Ab Februar lohnt der Besuch an grauen Tagen.",u:true},
+{n:"Kids Safari Eltern-Kind-Café",c:"ausflug",d:"Gut 100 m² großes Eltern-Kind-Café in der Innenstadt mit Holz-Spielebene, großer Spielfläche und eigenem Babybereich.",a:"Sternwartenstraße 2, 04103 Leipzig",q:"Zentrum-Südost",ll:[51.3365,12.3825],age:[0,36],p:"günstig",pn:"Eintritt per Bändchen am Tresen",h:"Mo-So 09:00-18:00",hn:"Keine Anmeldung nötig, Tische können reserviert werden.",i:true,b:false,f:["wickeln","stillen","cafe","geschwister"],url:"https://kids-safari.de/",src:"https://kids-safari.de/eltern-kind-cafe/",srcL:"Kids Safari: Eltern-Kind-Café",tip:"Bei Regen wird es voll, dann lohnt eine Reservierung. Eigene Speisen sind nicht erlaubt.",u:true},
+{n:"Babyschwimmen bei Kikoo",c:"kurse",d:"Präventionskurs in zwei Altersgruppen: Wasserstarter (4-7 Monate) und Wasserentdecker (8-14 Monate). Acht Einheiten im Wasser, zwei an Land.",a:"Kiebitzstraße 20, 04349 Leipzig",q:"Thekla",ll:[51.37718,12.42702],age:[4,14],p:"mittel",pn:"Preis bei Buchung, AOK-Gutschein möglich",h:null,hn:"Kursstarts vormittags 9-11 Uhr an wechselnden Tagen, nächster Start ab 28.01.2027.",i:true,b:true,f:["wickeln","stillen"],url:"https://www.kikoo-kinderland.de/kurse/bewegungsspas-im-wasser-fuer-babys/",src:"https://www.kikoo-kinderland.de/kurse/bewegungsspas-im-wasser-fuer-babys/",srcL:"Kikoo Kinderland: Babyschwimmen",tip:"Mit AOK-Gutschein müssen die beiden Landeinheiten besucht werden.",u:true},
+{n:"Babyschwimmen, Leipzig lernt schwimmen",c:"kurse",d:"Grund- und Aufbaukurse für 4 bis 18 Monate in 32-33 °C warmem Wasser, unter anderem im Therapiebecken in Connewitz.",a:"Bornaische Straße 55, 04277 Leipzig",q:"Connewitz",ll:[51.30501,12.38213],age:[4,18],p:"mittel",pn:"99 € für 7 Termine",h:null,hn:"Nur Kurstermine, online buchbar. Auch in Lindenau und Liebertwolkwitz.",i:true,b:true,f:["wickeln"],url:"https://www.lls-shop.de/babyschwimmen/",src:"https://www.lls-shop.de/preise/",srcL:"Leipzig lernt schwimmen: Preise",tip:"Bei der Krankenkasse nach einem Zuschuss fragen."},
+{n:"PEKiP im Treffpunkt Linde",c:"kurse",d:"PEKiP-Gruppen fürs erste Lebensjahr im warmen Raum. Die Babys bewegen sich nackt und frei, die Eltern haben Zeit zum Austausch.",a:"Walter-Heinze-Straße 22, 04229 Leipzig",q:"Plagwitz",ll:[51.33007,12.33504],age:[1,12],p:"mittel",pn:"90 € für 8 Treffen",h:null,hn:"Dienstags in drei Gruppen: 9:30, 11:30 und 13:30 Uhr. Anmeldung bei der Kursleitung.",i:true,b:true,f:["wickeln","stillen","kinderwagen"],url:"https://fiz-leipzig.de/veranstaltungsreihe/pekip-leipzig-plagwitz/",src:"https://www.muetterzentrum-leipzig.de/veranstaltungsreihe/pekip-leipzig-plagwitz/",srcL:"FiZ Leipzig: PEKiP Plagwitz",tip:"Decken, weiche Handtücher und Stoffwindeln mitbringen."},
+{n:"Zentrum vita: PEKiP und kolibri-Kurse",c:"kurse",d:"Babykurse nach PEKiP und kolibri-world im Zentrum für frühkindliche Bildung, dazu Kurse für 1- bis 3-Jährige.",a:"Nonnenstraße 44, 04229 Leipzig",q:"Plagwitz",ll:[51.32825,12.34189],age:[0,36],p:"mittel",pn:"Preise im Online-Kurssystem",h:null,hn:"Nur Kurstermine, Buchung online mit Geburtsdatum des Babys.",i:true,b:true,f:["parken","wickeln"],url:"https://www.zentrum-vita.de/babys-0-12-monate/",src:"https://www.zentrum-vita.de/kontakt/",srcL:"Zentrum vita: Kontakt",tip:"Parken im ALDI-Parkhaus gegenüber (Mo-Sa 8-20 Uhr).",u:true},
+{n:"Musikschule Leipzig: Klangnest und Musikküken",c:"kurse",d:"Eltern-Kind-Musikkurse der städtischen Musikschule: Klangnest (4-10 Monate), Musikküken (11-18 Monate), Kleine Spatzen (19-35 Monate).",a:"Petersstraße 43, 04109 Leipzig",q:"Zentrum",ll:[51.3369,12.37554],age:[4,36],p:"günstig",pn:"27 € pro Monat",h:null,hn:"Halbjahreskurse ab August und Februar, meist vormittags. Auch Georg-Schumann-Str. 124 und Wurzner Str. 70.",i:true,b:true,f:["kinderwagen"],url:"https://www.musikschule-leipzig.de/unterrichtsangebote/musischereinstieg/eltern-kind-kurse/",src:"https://www.musikschule-leipzig.de/unterrichtsangebote/musischereinstieg/eltern-kind-kurse/",srcL:"Musikschule Leipzig: Eltern-Kind-Kurse",tip:"Jetzt für den Februarstart anmelden, die Außenstellen sind schnell voll."},
+{n:"Springmäuschen: Babygymnastik und Turnen",c:"kurse",d:"Kindersportzentrum mit Babygymnastik ab 6 Monaten und Eltern-Kind-Turnen für 1- und 2-Jährige. 12 Einheiten zu je 45 Minuten.",a:"Kregelstraße 6, 04317 Leipzig",q:"Reudnitz-Thonberg",ll:[51.32164,12.40562],age:[6,36],p:"günstig",pn:"108 € für 12 Einheiten",h:null,hn:"Kurse Mo-Fr vormittags (9-10:45) und nachmittags (15:15-17 Uhr).",i:true,b:true,f:["geschwister"],url:"https://springmaeuschen.de/",src:"https://springmaeuschen.de/unsere-kurse/eltern-kind-turnen/",srcL:"Springmäuschen: Eltern-Kind-Turnen",tip:"ABS-Socken mit durchgehender Gummisohle mitbringen."},
+{n:"Babymassage bei Kawi Kids",c:"kurse",d:"Babymassagekurs für Mütter und Väter mit Babys von etwa 2 bis 6 Monaten, geleitet von einer Ergotherapeutin.",a:"August-Bebel-Straße 9, 04275 Leipzig",q:"Südvorstadt",ll:[51.32462,12.37002],age:[2,6],p:"mittel",pn:"80 € für 6 x 60 Minuten",h:null,hn:"Kursstarts laut eluki-leipzig.de, Anmeldung bei der Kursleitung.",i:true,b:true,f:["wickeln","stillen","cafe"],url:"https://www.kawi-kids.de/content/kurse.html",src:"https://www.kawi-kids.de/content/kurse.html",srcL:"Kawi Kids: Kurse",tip:"Babyöl ohne Duftstoffe und ein großes Handtuch mitbringen."},
+{n:"Familienzentrum Mockau",c:"treffs",d:"Offener, kostenloser Familientreff mit Spielecke und Gemeinschaftsküche. Krabbelgruppe, Babytreff, Familienfrühstück und Beratung.",a:"Kieler Straße 33, 04357 Leipzig",q:"Mockau-Nord",ll:[51.37604,12.42055],age:[0,36],p:"frei",pn:"Offener Treff kostenlos",h:"Di 09:00-18:00 | Mi 10:00-18:00 | Do 09:00-14:00",hn:"Krabbelgruppe Di 9:30-10:30, Babytreff Di 12:30-14:30, Familienfrühstück Do 9:30-11 Uhr (mit Anmeldung).",i:true,b:false,f:["wickeln","stillen","kinderwagen","cafe","geschwister"],url:"https://fiz-leipzig.de/familienzentrum/familienzentrum-mockau/",src:"https://www.muetterzentrum-leipzig.de/familienzentrum/familienzentrum-mockau/",srcL:"FiZ Leipzig: Familienzentrum Mockau",tip:"Die Familienlotsin berät kostenlos und anonym, auch zu Hause."},
+{n:"Familienzentrum Treffpunkt Linde",c:"treffs",d:"Familienzentrum mit offener Spiel- und Krabbelgruppe, interkulturellem Krabbeltreff und English Playgroup.",a:"Walter-Heinze-Straße 22, 04229 Leipzig",q:"Plagwitz",ll:[51.33007,12.33504],age:[0,36],p:"günstig",pn:"Krabbelgruppe 2 € pro Termin",h:"Mo 11:00-17:30 | Di 09:00-13:30 | Mi 09:00-17:30 | Do 09:00-13:30",hn:"Offene Krabbelgruppe Di 9:30-10:30 und 11-12 Uhr, ohne Anmeldung.",i:true,b:false,f:["wickeln","stillen","kinderwagen","geschwister"],url:"https://fiz-leipzig.de/familienzentrum/familienzentrum-plagwitz/",src:"https://fiz-leipzig.de/veranstaltungsreihe/offene-spiel-und-krabbelgruppe/",srcL:"FiZ Leipzig: Offene Krabbelgruppe",tip:"Am Solo-Eltern-Vormittag fällt die Krabbelgruppe aus, vorher in den Kalender schauen."},
+{n:"Familienzentrum MüZeL Grünau",c:"treffs",d:"Familienzentrum mit offenem Treff, Krabbelgruppe, interkultureller Krabbelgruppe und Familienfrühstück.",a:"Potschkaustraße 50a, 04209 Leipzig",q:"Grünau-Mitte",ll:[51.31369,12.28239],age:[0,36],p:"frei",pn:"kostenlos bzw. geringer Beitrag",h:"Mo 09:00-14:00 | Di-Mi 09:00-13:00,15:00-18:00 | Do 09:00-14:00",hn:"Krabbelgruppe Mo 10-11 Uhr, Krabbelgruppe für Familien aus aller Welt Mi 10-11 Uhr.",i:true,b:false,f:["wickeln","stillen","kinderwagen","geschwister"],url:"https://fiz-leipzig.de/familienzentrum/familienzentrum-gruenau/",src:"https://fiz-leipzig.de/familienzentrum/familienzentrum-gruenau/",srcL:"FiZ Leipzig: Familienzentrum Grünau",tip:"Krabbelgruppe und Familienfrühstück lassen sich gut kombinieren."},
+{n:"Krabbelgruppe im KiFaZ Seipelweg",c:"treffs",d:"Kostenlose Krabbelgruppe des städtischen Kinder- und Familienzentrums, begleitet von pädagogischen Fachkräften.",a:"Seipelweg 16b, 04347 Leipzig",q:"Schönefeld-Ost",ll:[51.35403,12.41706],age:[6,24],p:"frei",pn:"kostenlos",h:null,hn:"Freitags 9:30-10:30 Uhr laut Stadtkalender. Infos und Anmeldung per Telefon oder E-Mail.",i:true,b:true,f:["wickeln","kinderwagen"],url:"https://www.leipzig.de/kultur-und-freizeit/veranstaltungen/eventsingle/event/krabbelgruppe-20261113-10",src:"https://www.leipzig.de/kultur-und-freizeit/veranstaltungen/eventsingle/event/krabbelgruppe-20261113-10",srcL:"Veranstaltungskalender Stadt Leipzig",tip:"Vor dem ersten Besuch kurz anrufen."},
+{n:"Krabbelgruppe im KiFaZ Wasserfrösche",c:"treffs",d:"Wöchentliche Krabbelgruppe mit Begrüßungslied, freiem Spiel und Austausch. Keine Anmeldung, keine Gebühren.",a:"An der Querbreite 4, 04129 Leipzig",q:"Eutritzsch",ll:[51.3712,12.38779],age:[0,24],p:"frei",pn:"kostenlos",h:null,hn:"Jeden Mittwoch 9-10:30 Uhr, ohne Anmeldung.",i:true,b:false,f:["wickeln","kinderwagen"],url:"https://www.internationaler-bund.de/angebot/11473",src:"https://www.internationaler-bund.de/angebot/11473",srcL:"Internationaler Bund: KiFaZ Wasserfrösche",tip:"Wechselkleidung, Snacks und Stoppersocken mitbringen.",u:true},
+{n:"Kawi Kids Krabbel- und Bewegungstreff",c:"indoor",d:"Indoor-Spielraum für Kinder unter 3 mit Mattenlandschaft, Bällebad, Rutschen, Fühl- und Klangwänden und Babybereichen. Eltern trinken nebenbei Kaffee.",a:"August-Bebel-Straße 9, 04275 Leipzig",q:"Südvorstadt",ll:[51.32462,12.37002],age:[0,36],p:"günstig",pn:"Kind 6 €, Erwachsene 5 € (bis 3 Std.)",h:"Mo-So 09:00-12:00,15:00-18:00",hn:"Do und So nachmittags sowie an Feiertagen auch für 3- bis 5-Jährige.",i:true,b:false,f:["cafe","geschwister","wickeln"],url:"https://www.kawi-kids.de/",src:"https://www.kawi-kids.de/content/preise.html",srcL:"Kawi Kids: Preise",tip:"Vormittags ist es ruhiger, dann sind nur Kinder unter 3 da."},
+{n:"Kikoo Kinderland",c:"indoor",d:"Indoorspielplatz für 0-5 Jahre mit separatem Babyspielraum und Salzspielraum. Der Standort schließt zum 28.02.2027.",a:"Lützowstraße 13a, 04155 Leipzig (Gohlis Arkaden)",q:"Gohlis-Süd",ll:[51.36201,12.37144],age:[0,36],p:"günstig",pn:"Werktags vormittags 3,50 € pro Person/Std.",h:"Mo-Di 15:00-18:00 | Mi-So 09:00-12:00,15:00-18:00",hn:"Online-Ticket für jeden Gast. Angaben zu Vormittagen auf der Website widersprüchlich.",i:true,b:true,f:["wickeln","geschwister","barrierefrei"],url:"https://www.kikoo-kinderland.de/indoorspielplatz/",src:"https://www.kikoo-kinderland.de/indoorspielplatz/",srcL:"Kikoo Kinderland: Indoorspielplatz",tip:"Die Monatskarte lohnt sich ab etwa drei Besuchen pro Woche.",u:true},
+{n:"Kitupiland",c:"indoor",d:"Indoorspielplatz auf rund 1000 m² mit eigenem Bereich für die Kleinsten, Bistro und Eltern-Kind-Kursen.",a:"Holzhäuser Straße 124, 04299 Leipzig",q:"Stötteritz",ll:[51.31884,12.42936],age:[0,36],p:"günstig",pn:"Kind 9,99 €, Di-Do 5,99 €, unter 1 J. frei",h:"Di-Do 14:00-18:30 | Fr-So 09:30-19:00",hn:"Ab 17:30 Uhr Spättarif. Letzter Sonntag im Monat Familienfrühstück.",i:true,b:false,f:["cafe","parken","barrierefrei","geschwister"],url:"https://kitupiland.de/",src:"https://kitupiland.de/preise/",srcL:"Kitupiland: Preise",tip:"Kostenlose Parkplätze vor der Tür. Babys unter 1 zahlen nichts."},
+{n:"Hummelbienchen Kinderwelt",c:"indoor",d:"Kleiner, ruhig gestalteter Spielraum mit Naturmaterialien für 9 Monate bis 4 Jahre. Die Gästezahl ist bewusst begrenzt.",a:"Corinthstraße 6, 04157 Leipzig",q:"Gohlis",ll:[51.36757,12.37228],age:[9,36],p:"günstig",pn:"ab 6,90 € pro Person",h:null,hn:"Spielzeiten als Zeitfenster, online reservieren oder spontan bei freien Plätzen.",i:true,b:true,f:["kinderwagen"],url:"https://hummelbienchen.de/kinderwelt",src:"https://hummelbienchen.de/kinderwelt",srcL:"Hummelbienchen: Kinderwelt",tip:"Kinderwagen im Hof abstellen, am Eingang sind zwei Stufen."},
+{n:"Leipziger Stadtbibliothek, Kinderbereich",c:"indoor",d:"Zentrale Stadtbibliothek mit Kinderbereich, Bilderbüchern und Spielecke. Regelmäßig Vorleseveranstaltungen für Familien.",a:"Wilhelm-Leuschner-Platz 10-11, 04107 Leipzig",q:"Zentrum-Süd",ll:[51.33412,12.37484],age:[0,36],p:"frei",pn:"Eintritt frei",h:"Mo-Fr 10:00-19:00 | Sa 10:00-16:00",hn:"Mi 10-13 Uhr nur Selbstbedienung.",i:true,b:false,f:["wickeln","kinderwagen","barrierefrei"],url:"https://stadtbibliothek.leipzig.de/unsere-bibliotheken/leipziger-stadtbibliothek",src:"https://stadtbibliothek.leipzig.de/unsere-bibliotheken/leipziger-stadtbibliothek",srcL:"Leipziger Städtische Bibliotheken",tip:"Wickelraum und Aufzug vorhanden. Vormittags ist es meist ruhiger."},
+{n:"Bücherbabys, Bibliothek Paunsdorf",c:"indoor",d:"Sprachspiel-Runde für Eltern mit Kindern bis 3 Jahre: Finger- und Bewegungsspiele, Lieder und Bilderbücher aus der Schatzkiste.",a:"Platanenstraße 37, 04329 Leipzig",q:"Paunsdorf",ll:[51.35594,12.46194],age:[0,36],p:"frei",pn:"Eintritt frei",h:"Mo-Di 10:00-18:00 | Mi 13:00-18:00 | Do-Fr 10:00-18:00",hn:"Öffnungszeiten der Bibliothek. Bücherbabys-Termine nach Ankündigung, bitte erfragen.",i:true,b:true,f:["kinderwagen"],url:"https://stadtbibliothek.leipzig.de/unsere-bibliotheken/bibliothek-paunsdorf",src:"https://www.leipzig.de/kultur-und-freizeit/veranstaltungen/eventsingle/event/buecherbabys",srcL:"Veranstaltungskalender Stadt Leipzig",tip:"Vorher fragen, wann die nächste Runde läuft.",u:true},
+{n:"ElternZEITGeschichte im Zeitgeschichtlichen Forum",c:"indoor",d:"Kostenlose 45-minütige Führungen für Eltern mit Babys. Es gibt einen Raum zum Stillen, Wickeln und Beruhigen.",a:"Grimmaische Straße 6, 04109 Leipzig",q:"Zentrum",ll:[51.33979,12.37573],age:[0,12],p:"frei",pn:"Eintritt und Führung frei",h:"Di-So 10:00-18:00",hn:"Museum Di-So. Babyführungen an einzelnen Terminen, die für 2027 sind noch nicht veröffentlicht.",i:true,b:false,f:["wickeln","stillen","barrierefrei"],url:"https://www.hdg.de/zeitgeschichtliches-forum",src:"https://lipzkidz.family/event/elternzeitgeschichte-mit-baby-ins-zeitgeschichtliche-forum/",srcL:"LipzKidz: ElternZEITGeschichte",tip:"Lieber eine Trage mitnehmen, in der Ausstellung ist wenig Platz.",u:true},
+{n:"Familieninfobüro der Stadt",c:"service",d:"Zentrale Anlaufstelle für Familien: Beratung zu Angeboten und Behörden, Infomaterial und das Babystartpaket. Mit Wickel- und Stillraum.",a:"Stadthaus, Burgplatz 1, 04109 Leipzig",q:"Zentrum",ll:[51.33704,12.37254],age:[0,36],p:"frei",pn:"kostenlos",h:"Di 09:00-12:00,13:00-18:00 | Do 09:00-12:00,13:00-16:00",hn:"Ohne Termin oder mit Online-Termin. 29.12.2026 bis 04.01.2027 geschlossen.",i:true,b:false,f:["wickeln","stillen","barrierefrei","kinderwagen"],url:"https://www.leipzig.de/fib",src:"https://www.leipzig.de/service-portal/dienststelle/familieninfobuero-5132fib",srcL:"Service-Portal Stadt Leipzig",tip:"Hier das kostenlose Babystartpaket abholen."},
+{n:"Hebammen-Sprechstunde Mockau",c:"service",d:"Eine Hebamme beantwortet Fragen zu Wochenbett, Stillen, Abstillen, Zufüttern, Beikost und Entwicklung.",a:"Kieler Straße 33, 04357 Leipzig",q:"Mockau-Nord",ll:[51.37625,12.4209],age:[0,12],p:"frei",pn:"Kassenleistung",h:null,hn:"Montags 12-14 Uhr, Anmeldung per Anruf oder WhatsApp.",i:true,b:true,f:["stillen","wickeln","kinderwagen"],url:"https://fiz-leipzig.de/veranstaltungsreihe/stillcafe/",src:"https://fiz-leipzig.de/veranstaltungsreihe/stillcafe/",srcL:"FiZ Leipzig: Stillcafé",tip:"Versichertenkarte mitbringen."},
+{n:"Stillstübchen im Lebensraum",c:"service",d:"Geleitete Stillgruppe einer Hebamme und Stillberaterin IBCLC. Dazu individuelle Still- und Laktationsberatung.",a:"Könneritzstraße 39, 04229 Leipzig",q:"Schleußig",ll:[51.32616,12.34521],age:[0,36],p:"günstig",pn:"5-10 € nach Selbsteinschätzung",h:null,hn:"Etwa alle 6 Wochen 12-14 Uhr (17.12.2026, 28.01.2027, 11.03.2027). Anmeldung per Kontaktformular.",i:true,b:true,f:["stillen","wickeln","geschwister"],url:"https://lebensraum-leipzig.de/stillen",src:"https://lebensraum-leipzig.de/stillen",srcL:"Hebammenpraxis Lebensraum",tip:"Auch Schwangere sind willkommen, Geschwister dürfen mit."},
+{n:"Kleinkinderambulanz Helios Park-Klinikum",c:"service",d:"Hilfe bei Schrei-, Schlaf-, Still- und Fütterproblemen sowie bei Erschöpfung der Eltern. Kinder werden gemeinsam mit den Eltern behandelt.",a:"Strümpellstraße 41, 04289 Leipzig",q:"Probstheida",ll:[51.30823,12.43569],age:[0,36],p:"frei",pn:"Kassenleistung, Überweisung nötig",h:null,hn:"Termine über das Sekretariat der Kleinkinderambulanz.",i:true,b:true,f:["parken","wickeln","stillen"],url:"https://www.helios-gesundheit.de/standorte-angebote/kliniken/leipzig/leistungen/zentren/zentrum-seelische-gesundheit/kompetenzzentrum-fuer-eltern/",src:"https://www.helios-gesundheit.de/standorte-angebote/kliniken/leipzig/leistungen/zentren/zentrum-seelische-gesundheit/kompetenzzentrum-fuer-eltern/",srcL:"Helios: Kompetenzzentrum für Eltern",tip:"Überweisung von der Kinderarztpraxis mitbringen."},
+{n:"Eltern-Kind-Einheit am Uniklinikum",c:"service",d:"Sprechstunde für Säuglinge und Kleinkinder bei viel Schreien, Schlaf- oder Essproblemen. Psychologie, Pädiatrie und Kinderpsychiatrie arbeiten zusammen.",a:"Liebigstraße 22, Haus 7, 04103 Leipzig",q:"Zentrum-Südost",ll:[51.33066,12.3901],age:[0,36],p:"frei",pn:"Kassenleistung",h:null,hn:"Termine über die Ambulanz.",i:true,b:true,f:["barrierefrei","wickeln"],url:"https://www.uniklinikum-leipzig.de/einrichtungen/eltern-kind-einheit",src:"https://www.uniklinikum-leipzig.de/einrichtungen/eltern-kind-einheit",srcL:"Universitätsklinikum Leipzig",tip:"Bei der Anmeldung nach der Sprechstunde für Säuglinge und Kleinkinder fragen."}
+];
+
+/* Termine bestehender Einträge (Index nach Name) */
+const SES_EXISTING = {
+  "PEKiP im Treffpunkt Linde":[{t:"PEKiP Gruppe 1",wd:"di",s:"09:30",e:"11:00",freq:"w"},{t:"PEKiP Gruppe 2",wd:"di",s:"11:30",e:"13:00",freq:"w"},{t:"PEKiP Gruppe 3",wd:"di",s:"13:30",e:"15:00",freq:"w"}],
+  "Familienzentrum Mockau":[{t:"Krabbelgruppe",wd:"di",s:"09:30",e:"10:30",freq:"w"},{t:"Offener Babytreff",wd:"di",s:"12:30",e:"14:30",freq:"w"},{t:"Familienfrühstück",wd:"do",s:"09:30",e:"11:00",freq:"w"}],
+  "Familienzentrum Treffpunkt Linde":[{t:"Offene Spiel- und Krabbelgruppe",wd:"di",s:"09:30",e:"10:30",freq:"w"},{t:"Offene Spiel- und Krabbelgruppe",wd:"di",s:"11:00",e:"12:00",freq:"w"}],
+  "Familienzentrum MüZeL Grünau":[{t:"Krabbelgruppe",wd:"mo",s:"10:00",e:"11:00",freq:"w"},{t:"Krabbelgruppe für Familien aus aller Welt",wd:"mi",s:"10:00",e:"11:00",freq:"w"}],
+  "Krabbelgruppe im KiFaZ Seipelweg":[{t:"Krabbelgruppe",wd:"fr",s:"09:30",e:"10:30",freq:"w"}],
+  "Krabbelgruppe im KiFaZ Wasserfrösche":[{t:"Krabbelgruppe",wd:"mi",s:"09:00",e:"10:30",freq:"w"}],
+  "Hebammen-Sprechstunde Mockau":[{t:"Offene Hebammen-Sprechstunde",wd:"mo",s:"12:00",e:"14:00",freq:"w"}],
+  "Stillstübchen im Lebensraum":[{t:"Stillstübchen",date:"2026-12-17",s:"12:00",e:"14:00"},{t:"Stillstübchen",date:"2027-01-28",s:"12:00",e:"14:00"},{t:"Stillstübchen",date:"2027-03-11",s:"12:00",e:"14:00"}]
+};
+
+/* Neue Krabbelgruppen und Eltern-Baby-Treffs (Recherche 10.12.2026) */
+const KRABBEL = [
+{n:"Krabbelgruppe im KiFaZ Eisenbahnstraße",tr:"Stadt Leipzig, Amt für Jugend und Familie",d:"Offene Krabbelgruppe im städtischen Kinder- und Familienzentrum der Integrativen Kita Eisenbahnstraße. Am 1. Mittwoch im Monat gibt es zusätzlich ein offenes Familiencafé.",a:"Eisenbahnstraße 52, 04315 Leipzig",q:"Neustadt-Neuschönefeld",ll:[51.3451,12.40244],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Krabbelgruppe",wd:"mi",s:"09:00",e:"11:00",freq:"w"}],hn:"Städtische Kitas sind zwischen Weihnachten und Silvester geschlossen. Für das Familiencafé ist keine Uhrzeit angegeben.",url:"https://www.leipzig.de/leben-in-leipzig/kinder-und-familie/kinderbetreuung/kindertagesstaetten/detail/projekt/eisenbahnstrasse-integrationseinrichtung",src:"https://www.leipzig.de/leben-in-leipzig/kinder-und-familie/kinderbetreuung/kindertagesstaetten/detail/projekt/eisenbahnstrasse-integrationseinrichtung",srcL:"leipzig.de: Kita Eisenbahnstraße (KiFaZ-Angebote)",tip:"Am 1. Mittwoch im Monat lässt sich die Gruppe mit dem Familiencafé verbinden."},
+{n:"Offene Krabbelgruppe im Familienzentrum Marcusgasse",tr:"Johanniter-Unfall-Hilfe e.V.",d:"Offene Gruppe für Kinder von 3 Monaten bis 2 Jahren mit Singen, Spielen und Bewegung. Einmal im Monat ein Familiencafé mit wechselndem Thema.",a:"Marcusgasse 7/9, 04315 Leipzig",q:"Neustadt-Neuschönefeld",ll:[51.34037,12.40654],age:[3,24],p:"frei",pn:"kostenlos",b:false,f:["cafe"],ses:[{t:"Offene Krabbelgruppe",wd:"fr",s:"09:30",e:"10:30",freq:"w"},{t:"Familiencafé mit Thema",wd:"mi",s:"15:30",e:"17:00",freq:"m3"}],hn:"Krabbelgruppe jeden Freitag, Familiencafé am 3. Mittwoch im Monat.",url:"https://www.johanniter.de/johanniter-unfall-hilfe/einrichtung/familienzentrum-marcusgasse-leipzig-965/",src:"https://www.johanniter.de/johanniter-unfall-hilfe/einrichtung/familienzentrum-marcusgasse-leipzig-965/",srcL:"Johanniter: Familienzentrum Marcusgasse",tip:"Keine Anmeldung nötig, Kaffee gibt es vor Ort."},
+{n:"Offene Krabbelgruppe im KiFaZ Bremer Straße",tr:"BBW Leipzig gGmbH",d:"Offene Krabbelgruppe für Familien aus dem Stadtteil mit Kindern bis 3 Jahre. Am 1. Freitag im Monat ein Familiencafé.",a:"Bremer Straße 17, 04157 Leipzig",q:"Gohlis-Nord",ll:[51.37838,12.36434],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:["barrierefrei"],ses:[{t:"Offene Krabbelgruppe",wd:"do",s:"09:00",e:"11:00",freq:"w"},{t:"Familiencafé",wd:"fr",s:"15:00",e:"17:00",freq:"m1"}],hn:"Krabbelgruppe jeden Donnerstag, Familiencafé jeden 1. Freitag im Monat.",url:"https://www.bbw-kita.de/kitas/bremer-strasse/kifaz/",src:"https://www.bbw-kita.de/kitas/bremer-strasse/kifaz/",srcL:"BBW Kitas: KiFaZ Bremer Straße",tip:"Das Gebäude ist laut leipzig.de voll rollstuhlgerecht."},
+{n:"Offene Krabbelgruppe im KiFaZ Wurzner Straße",tr:"BBW Leipzig gGmbH",d:"Kostenfreie offene Krabbelgruppe für Eltern mit Kindern bis 3 Jahre. Kinder knüpfen erste Kontakte, Eltern tauschen sich aus.",a:"Wurzner Straße 122, 04315 Leipzig",q:"Volkmarsdorf",ll:[51.34375,12.41835],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Offene Krabbelgruppe",wd:"do",s:"09:00",e:"11:00",freq:"w"}],hn:"Ausfälle stehen oben auf der KiFaZ-Seite (z. B. 10.12.2026 wegen Krankheit).",url:"https://www.bbw-kita.de/kitas/wurzner-strasse/kifaz/",src:"https://www.bbw-kita.de/kitas/wurzner-strasse/kifaz/",srcL:"BBW Kitas: KiFaZ Wurzner Straße",tip:"Vor dem Besuch kurz auf die Seite schauen, Ausfälle stehen ganz oben."},
+{n:"Krabbelgruppe im KiFaZ Kleine Waldgeister",tr:"Volkssolidarität Leipzig-Wurzen e.V.",d:"Wöchentliche Krabbelgruppe für Kinder unter 3 Jahren mit ihren Eltern im Bewegungsraum der Kita. Offen für alle Familien.",a:"Waldkerbelstraße 2, 04329 Leipzig",q:"Paunsdorf",ll:[51.35851,12.45891],age:[0,36],p:"frei",pn:"kostenlos",b:true,f:[],ses:[{t:"Krabbelgruppe",wd:"mi",s:"10:00",e:"11:00",freq:"w"}],hn:"Bitte vorher anmelden (Telefon oder E-Mail laut Flyer). Termineintrag beim Träger vom März 2026.",url:"https://vs-lpz.de/kinderbetreuung/kindertagesstaette-leipzig-paunsdorf/",src:"https://vs-lpz.de/kinderbetreuung/kindertagesstaette-leipzig-paunsdorf/",srcL:"Volkssolidarität: Kita Kleine Waldgeister",tip:"Kurz anmelden, die Gruppe findet im Bewegungsraum statt."},
+{n:"Offene Krabbelgruppe im KiFaZ Spatzennest",tr:"Internationaler Bund",d:"Krabbelgruppe für Eltern mit Kindern von 4 bis 15 Monaten mit Spielimpulsen zum Erkunden. Am letzten Mittwoch im Monat öffnet das Familiencafé.",a:"Poserstraße 55, 04347 Leipzig",q:"Schönefeld-Ost",ll:[51.35335,12.42573],age:[4,15],p:"frei",pn:"kostenlos",b:true,f:["cafe"],ses:[{t:"Offene Krabbelgruppe",wd:"mo",s:"09:30",e:"11:00",freq:"w"},{t:"Familiencafé",wd:"mi",s:"14:30",e:"16:30",freq:"mL"}],hn:"Nicht in den Schulferien. Plätze begrenzt, Voranmeldung nötig. Familiencafé ohne Anmeldung.",url:"https://www.internationaler-bund.de/standort/212265",src:"https://www.internationaler-bund.de/standort/212265",srcL:"IB: KiFaZ Spatzennest",tip:"Im Haus gibt es eine Tauschbörse für Kinderkleidung und Spielzeug."},
+{n:"Offene Krabbelgruppe in der Kita Lutherstraße",tr:"Outlaw gGmbH",d:"Offene Krabbelgruppe mit Pikler-Elementen, Holzspielzeug, Kaffee und Keksen. Auf Wunsch Beratung zur Eingewöhnung.",a:"Lutherstraße 4, 04315 Leipzig",q:"Neustadt-Neuschönefeld",ll:[51.34533,12.39415],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:["barrierefrei"],ses:[{t:"Offene Krabbelgruppe",wd:"mi",s:"14:30",e:"15:30",freq:"2w",anchor:"2026-12-16"}],hn:"Etwa alle zwei Wochen, Termine einzeln veröffentlicht. Termine für 2027 noch nicht bekannt.",url:"https://www.outlaw-ggmbh.de/einrichtung/kita-lutherstrasse",src:"https://www.outlaw-ggmbh.de/artikel/austausch-spiel-und-bewegung-offene-krabbelgruppe-in-der-kita-lutherstrasse-in-leipzig",srcL:"Outlaw: Termine Krabbelgruppe Lutherstraße 2026",tip:"Eine der wenigen Gruppen am Nachmittag.",u:true},
+{n:"Krabbelgruppe im KiFaZ Hildegardstraße",tr:"Outlaw gGmbH",d:"Krabbelgruppe für Kinder bis 3 Jahre mit Spiel- und Bewegungsmaterial in der Kita Hildegardstraße.",a:"Hildegardstraße 56, 04315 Leipzig",q:"Volkmarsdorf",ll:[51.34739,12.40806],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Krabbelgruppe",wd:"fr",s:"10:00",e:"11:30",freq:"2w",anchor:"2026-12-11"}],hn:"Etwa alle zwei Wochen laut Terminliste 2026, letzter Termin 2026 am 11.12. Termine 2027 noch offen.",url:"https://www.outlaw-ggmbh.de/einrichtung/kita-hildegardstrasse",src:"https://www.outlaw-ggmbh.de/artikel/raum-fuer-austausch-und-bewegung-termine-fuer-die-krabbelgruppe-2026",srcL:"Outlaw: Termine Krabbelgruppe 2026",tip:"Vorher die Terminliste prüfen, der Rhythmus ist nicht ganz regelmäßig.",u:true},
+{n:"Krabbelgruppe im KiFaZ Spielhaus an der Linde",tr:"DRK Kreisverband Leipzig-Stadt e.V.",d:"Offene Krabbelgruppe zum Spielen und Kennenlernen für Familien mit Kindern bis 18 Monate.",a:"Roßmarktstraße 6, 04177 Leipzig",q:"Altlindenau",ll:[51.33956,12.33539],age:[0,18],p:"frei",pn:"kostenlos",b:true,f:[],ses:[{t:"Krabbelgruppe",wd:"do",s:"09:30",e:"10:30",freq:"w"}],hn:"Anmeldung über das Online-Formular des DRK.",url:"https://www.drk-leipzig.de/kinder-und-familienzentrum-spielhaus.html",src:"https://www.drk-leipzig.de/kinder-und-familienzentrum-spielhaus.html",srcL:"DRK Leipzig: KiFaZ Spielhaus",tip:"Das KiFaZ bietet auch kostenlose, vertrauliche Familienberatung."},
+{n:"Eltern-Kind-Gruppe im Fröbel-KiFaZ Am Kulkwitzer See",tr:"Fröbel gGmbH",d:"Offener, mehrsprachiger Treff mit Bewegung, Liedern und Geschichten, begleitet auf Arabisch, Sorani, Deutsch und Englisch.",a:"Zingster Straße 2, 04207 Leipzig",q:"Lausen-Grünau",ll:[51.3106,12.26179],age:[12,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Eltern-Kind-Gruppe",wd:"do",s:"15:00",e:"16:00",freq:"2w",anchor:"2026-12-10"}],hn:"Alle zwei Wochen donnerstags, Termine im Kalender der Kita.",url:"https://amkulkwitzersee.froebel.info/fuer-familien/eltern-kind-gruppe",src:"https://amkulkwitzersee.froebel.info/fuer-familien/eltern-kind-gruppe",srcL:"Fröbel Am Kulkwitzer See: Eltern-Kind-Gruppe",tip:"Jede Familiensprache ist ausdrücklich willkommen."},
+{n:"Spiel- und Krabbelgruppe im KiFaZ Um die Welt",tr:"Städtischer Eigenbetrieb Behindertenhilfe",d:"Monatliche Spiel- und Krabbelgruppe in der inklusiven Komplex-Kita, dazu einzelne Familien-Cafés.",a:"Plovdiver Straße 50, 04205 Leipzig",q:"Grünau-Nord",ll:[51.32239,12.26836],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:["barrierefrei"],ses:[{t:"Spiel- und Krabbelgruppe",wd:"mi",s:"15:30",e:"16:30",freq:"m1"},{t:"Familien-Café",date:"2026-12-16",s:"15:00",e:"17:00"}],hn:"Jeden 1. Mittwoch im Monat, nächster Termin 06.01.2027. Kita vom 24.12. bis 01.01. geschlossen.",url:"https://seb-leipzig.de/kitas-und-horte/kindertagesstaetten/komplex-kita-um-die-welt",src:"https://seb-leipzig.de/upload/pdfs/kalender/2027-seb-komplex-kita-um-die-welt-jahresplan-alle.pdf",srcL:"SEB: Jahresplan 2027 (PDF)",tip:"Nur einmal im Monat, ein Blick in den Jahresplan lohnt."},
+{n:"Elterncafé und Krabbeltreff im KiFaZ Diderotstraße",tr:"GeyserHaus e.V.",d:"Jeden Mittwochvormittag Krabbeln, Spielen und Austausch bei Kaffee oder Tee für Familien mit Kindern bis 3 Jahre.",a:"Diderotstraße 13, 04159 Leipzig",q:"Möckern",ll:[51.37062,12.34586],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:["cafe"],ses:[{t:"Elterncafé und Krabbeltreff",wd:"mi",s:"09:30",e:"11:30",freq:"w"}],hn:"Zeiten laut GeyserHaus-Wochenplan (Stand September 2026).",url:"https://fabi.geyserhaus.de/elterncafe-in-moeckern/",src:"https://fabi.geyserhaus.de/aktuelles/",srcL:"GeyserHaus: Wochenplan",tip:"Aktuelle Änderungen gibt es über den Kanal auf der Seite „Aktuelles“."},
+{n:"Krabbelgruppen im FiZ Familienzentrum Thekla",tr:"FiZ Leipzig e.V.",d:"Offene Krabbelgruppe, Krabbelkurs mit Hebamme ab 6 Monaten, bindungsorientierter Babykurs „Setzlinge“ (9-18 Monate) und Eltern-Kind-Sport für 1-3 Jahre.",a:"Klingenthaler Straße 14, 04349 Leipzig",q:"Thekla",ll:[51.37627,12.43366],age:[6,36],p:"günstig",pn:"Offene Gruppe 3 €, Setzlinge 100 € für 8 Termine (AOK-Gutschein möglich)",b:true,f:[],ses:[{t:"Babykurs Setzlinge (9-18 Monate)",wd:"mo",s:"12:30",e:"13:30",freq:"w"},{t:"Offene Krabbelgruppe",wd:"mi",s:"10:00",e:"11:00",freq:"w"},{t:"Großer Krabbelkurs mit Hebamme",wd:"do",s:"09:30",e:"10:30",freq:"w"},{t:"Eltern-Kind-Sport (1-3 Jahre)",wd:"do",s:"10:00",e:"11:00",freq:"w"}],hn:"Offene Gruppe: Anmeldung im Familienzentrum. Kurse: Anmeldung bei der Kursleitung.",url:"https://fiz-leipzig.de/familienzentrum/familienzentrum-thekla/",src:"https://fiz-leipzig.de/veranstaltung/krabbelgruppe-thekla-2-2-2/2026-12-16/",srcL:"FiZ Leipzig: Veranstaltungskalender",tip:"Vormittags ab 9 Uhr ist der offene Familientreff geöffnet."},
+{n:"Krabbelgruppe und Babytreff im FiZ Paunsdorf",tr:"FiZ Leipzig e.V.",d:"Krabbeltreff für etwa 8 bis 18 Monate und Babytreff für 4 bis 8 Monate, geleitet von der KiFaZ-Koordinatorin.",a:"Wiesenstraße 20, 04329 Leipzig",q:"Paunsdorf",ll:[51.35649,12.46504],age:[4,18],p:"günstig",pn:"24 € für 8 Termine",b:true,f:[],ses:[{t:"Krabbelgruppe (ca. 8-18 Monate)",wd:"do",s:"09:30",e:"10:30",freq:"w"},{t:"Babytreff (4-8 Monate)",wd:"do",s:"11:00",e:"12:00",freq:"w"}],hn:"Anmeldung bei der Kursleitung. An Feiertagen vorher nachfragen.",url:"https://fiz-leipzig.de/familienzentrum/familienzentrum-paunsdorf/",src:"https://fiz-leipzig.de/veranstaltung/spieletreff-mit-sandra-2/2026-12-10/",srcL:"FiZ Leipzig: Veranstaltungskalender",tip:"Danach im kostenlosen offenen Familientreff bleiben (Do 9-13:30 Uhr)."},
+{n:"Krabbelgruppe Connewitz im Paul-Gerhardt-Haus",tr:"Ev.-Luth. Kirchgemeinde im Leipziger Süden",d:"Offene Krabbelgruppe für Eltern, Großeltern und Tagesmütter mit Kindern bis 3 Jahre. Neue Familien sind jederzeit willkommen.",a:"Selneckerstraße 7, 04277 Leipzig",q:"Connewitz",ll:[51.30881,12.37015],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Krabbelgruppe",wd:"mo",s:"09:30",e:"11:00",freq:"w"}],hn:"Nicht in den Schulferien. Raum 6.",url:"https://www.kirche-leipzig-sued.de/gruppen-kreise/details/krabbelgruppe-connewitz.html",src:"https://www.kirche-leipzig-sued.de/gruppen-kreise/details/krabbelgruppe-connewitz.html",srcL:"Kirche im Leipziger Süden: Krabbelgruppe Connewitz",tip:"Auch Großeltern und Tagesmütter sind willkommen."},
+{n:"Krabbelkreis Marienbrunn",tr:"Ev.-Luth. Kirchgemeinde im Leipziger Süden",d:"Monatlicher Krabbelkreis für Kinder bis 3 Jahre mit Eltern, Großeltern oder anderen Bezugspersonen.",a:"An der Tabaksmühle 30, 04277 Leipzig (Ev. Kita Christophorus)",q:"Marienbrunn",ll:[51.31114,12.40019],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Krabbelkreis",wd:"do",s:"09:30",e:"11:00",freq:"m1"}],hn:"Jeden 1. Donnerstag im Monat, nächster Termin voraussichtlich 07.01.2027.",url:"https://www.kirche-leipzig-sued.de/gruppen-kreise/details/krabbelkreis-in-marienbrunn.html",src:"https://www.kirche-leipzig-sued.de/gruppen-kreise/gruppen-von-jung-bis-alt.html",srcL:"Kirche im Leipziger Süden: Gruppen",tip:"Nur einmal im Monat, gut als Kalendertermin speichern."},
+{n:"Krabbelgruppe der Propsteigemeinde St. Trinitatis",tr:"Kath. Propsteigemeinde St. Trinitatis",d:"Treffen für Erwachsene mit Kindern im Krabbelalter zum Spielen und zum Austausch über Alltagsthemen.",a:"Nonnenmühlgasse 2, 04107 Leipzig",q:"Zentrum-Süd",ll:[51.33518,12.37288],age:[6,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Krabbelgruppe",wd:"mi",s:"09:30",e:"11:00",freq:"w"}],hn:"Beginn 9:30 Uhr. Die Endzeit nennt die Gemeinde nicht, 11 Uhr ist geschätzt.",url:"https://propstei-leipzig.de/31-begegnungsgruppen-und-kreise/590-krabbelgruppe",src:"https://propstei-leipzig.de/31-begegnungsgruppen-und-kreise/590-krabbelgruppe",srcL:"Propstei Leipzig: Krabbelgruppe",tip:"Kontakt über das Pfarrbüro."},
+{n:"Krabbelgruppe der Michaelis-Friedens-Gemeinde",tr:"Ev.-Luth. Michaelis-Friedens-Kirchgemeinde",d:"Krabbelgruppe von Eltern für Eltern mit Kindern bis 3 Jahre: Spielen, gemeinsames Singen und Obstrunde.",a:"Kirchplatz 9, 04155 Leipzig",q:"Gohlis-Süd",ll:[51.35818,12.36938],age:[0,36],p:"frei",pn:"kostenlos",b:true,f:[],ses:[{t:"Krabbelgruppe",wd:"di",s:"09:30",e:"11:00",freq:"w"}],hn:"Bei schönem Wetter im Gemeindegarten.",url:"https://www.michaelis-friedens.de/krabbelgruppe",src:"https://www.michaelis-friedens.de/krabbelgruppe",srcL:"Michaelis-Friedens-Gemeinde: Krabbelgruppe",tip:"Anmeldung über das Formular. Obst für die Runde mitbringen."},
+{n:"Zwergenkreis und Elterncafé Eutritzsch",tr:"Christuskirchgemeinde Eutritzsch und Versöhnungskirchgemeinde Gohlis",d:"Zwergenkreis und Krabbelgruppe für Familien mit Babys und Kleinkindern mit Singen, Spielen und Frühstück, dazu ein monatliches Elterncafé.",a:"Gräfestraße 18, 04129 Leipzig",q:"Eutritzsch",ll:[51.37044,12.38495],age:[0,36],p:"frei",pn:"kostenlos, Snacks mitbringen",b:false,f:[],ses:[{t:"Zwergenkreis",wd:"do",s:"09:30",e:"11:45",freq:"w"},{t:"Elterncafé",wd:"fr",s:"09:30",e:"11:30",freq:"m2"}],hn:"Nicht in den Schulferien.",url:"https://christuskirche-leipzig-eutritzsch.de/kinder-und-jugend/krabbelgruppe/",src:"https://versoehnungskirche-leipzig.de/zwergenkreis/",srcL:"Versöhnungskirchgemeinde: Zwergenkreis",tip:"Etwas fürs gemeinsame Frühstück mitbringen."},
+{n:"Krabbelgruppe St. Laurentius Reudnitz",tr:"Kath. Pfarrei Hl. Maria Magdalena Leipzig-Ost",d:"Krabbelgruppe mit Begrüßungslied, kurzem biblischen Impuls, Spielzeit und Austausch für Kinder bis 3 Jahre.",a:"Stötteritzer Straße 47, 04317 Leipzig",q:"Reudnitz-Thonberg",ll:[51.32744,12.40458],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Krabbelgruppe",wd:"do",s:"09:30",e:"11:00",freq:"w"}],hn:"Im Kinderraum im Erdgeschoss der Kirche.",url:"https://kath-kirche-leipzig-ost.de/krabbelgruppe/",src:"https://kath-kirche-leipzig-ost.de/krabbelgruppe/",srcL:"Pfarrei Hl. Maria Magdalena: Krabbelgruppe",tip:"Der Kinderraum ist ebenerdig."},
+{n:"MiniClub der Andreasgemeinde",tr:"Ev.-Luth. Andreaskirchgemeinde",d:"Eltern-Kind-Treff mit Liedern, Kniereitern, kleinen Tänzen und kurzen Geschichten. Großeltern sind willkommen.",a:"Scharnhorststraße 29, 04275 Leipzig",q:"Südvorstadt",ll:[51.31995,12.37547],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"MiniClub",wd:"mi",s:"10:00",e:"11:30",freq:"w"}],hn:"Im Untergeschoss. Einzeltermine im Gemeindekalender prüfen.",url:"https://www.andreasgemeinde.org/de/gemeindeleben/familien-und-kinder.html",src:"https://www.andreasgemeinde.org/de/aktuelles/kalender/kalender-details/miniclub-2026-12-16-10-00-ical.html",srcL:"Andreasgemeinde: Kalender MiniClub",tip:"Es gibt eine Signal-Gruppe für Absprachen.",u:true},
+{n:"Minikirche in der Bethanienkirche",tr:"Ev.-Luth. Bethanienkirchgemeinde Schleußig",d:"Kirchliches Eltern-Kind-Angebot für Kinder bis 3 Jahre in den Kinder- und Jugendräumen der Bethanienkirche.",a:"Stieglitzstraße 42, 04229 Leipzig",q:"Schleußig",ll:[51.32111,12.34707],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Minikirche",wd:"mi",s:"16:00",e:"17:30",freq:"2w",anchor:"2026-12-16"}],hn:"In ungeraden Kalenderwochen. Zum Jahreswechsel verschiebt sich der Rhythmus (KW 53 und KW 1).",url:"https://bethanienkirche-leipzig.de/",src:"https://www.taborkirche.de/wp-content/uploads/2026/12/2026-12-Kirchennachrichten_web.pdf",srcL:"Kirchennachrichten Dez. 2026 bis Feb. 2027 (PDF)",tip:"Ab Januar die Termine im Gemeindeblatt prüfen.",u:true},
+{n:"Minikirche Knauthain",tr:"Ev.-Luth. Kirchgemeinde Knauthain-Großzschocher",d:"Krabbelgruppe für Familien mit Kleinkindern, auch Familien aus Großzschocher sind eingeladen.",a:"Seumestraße 129, 04249 Leipzig",q:"Knauthain",ll:[51.27532,12.31197],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Minikirche",wd:"mo",s:"09:30",e:"11:00",freq:"w"}],hn:"Genauen Raum im Pfarramt erfragen.",url:"https://apostelkirche-leipzig.de/",src:"https://apostelkirche-leipzig.de/wp-content/uploads/2026/11/GemBl_2027_1_261111_A5_Internet.pdf",srcL:"Gemeindeblatt Dez. 2026 bis Feb. 2027 (PDF)",tip:"Vorher kurz im Pfarramt anrufen.",u:true},
+{n:"Eltern-Kind-Kreis der Nikolaikirche",tr:"Ev.-Luth. Kirchgemeinde St. Nikolai",d:"Eltern-Kind-Kreis mit der Kirchenmaus Nik für Kinder von 1 bis 4 Jahren mit einer Begleitperson.",a:"Nikolaikirchhof 3, 04109 Leipzig",q:"Zentrum",ll:[51.34079,12.37883],age:[12,36],p:"frei",pn:"kostenlos",b:true,f:[],ses:[{t:"Eltern-Kind-Kreis",wd:"di",s:"10:00",e:"11:30",freq:"w"}],hn:"Außer in den Schulferien.",url:"https://www.nikolaikirche.de/gemeinde/gemeindegruppen/kinder/",src:"https://www.nikolaikirche.de/gemeinde/gemeindegruppen/kinder/",srcL:"Nikolaikirche: Kinder und Familien",tip:"Anmeldung bei der Gemeindepädagogin per Mail."},
+{n:"Krabbeltreff im DRK Stadtteilzentrum Lößnig",tr:"DRK Kreisverband Leipzig-Stadt e.V.",d:"Treff für Eltern mit Babys bis 18 Monate zum Robben, Krabbeln, Singen und Austauschen.",a:"Zwickauer Straße 127c, 04279 Leipzig",q:"Lößnig",ll:[51.30024,12.39653],age:[0,18],p:"frei",pn:"kostenlos",b:true,f:["wickeln","barrierefrei"],ses:[{t:"Krabbeltreff",wd:"di",s:"09:30",e:"10:30",freq:"w"}],hn:"An sächsischen Feiertagen geschlossen.",url:"https://www.drk-leipzig.de/leichte-sprache/stadtteilzentrum/begegnung-und-lernen.html",src:"https://www.drk-leipzig.de/leichte-sprache/stadtteilzentrum/begegnung-und-lernen.html",srcL:"DRK Leipzig: Stadtteilzentrum",tip:"Wasser und Tee gibt es vor Ort."},
+{n:"Baby- und Krabbelzeit im Familienzentrum Stötteritz",tr:"Der Kinderschutzbund Leipzig e.V.",d:"Treff für Mütter und Väter mit Babys bis zum sicheren Laufen: Begrüßungsrunde, Spiellieder und zwei Spielräume.",a:"Schönbachstraße 77, 04299 Leipzig",q:"Stötteritz",ll:[51.32476,12.41296],age:[0,15],p:"frei",pn:"kostenlos",b:true,f:["cafe"],ses:[{t:"Baby- und Krabbelzeit",wd:"di",s:"09:45",e:"11:00",freq:"w"}],hn:"Laut Kalender am 15.12.2026, danach ab 05.01.2027 wöchentlich.",url:"https://www.dksb-leipzig.de/angebote-themen/familienbildung-beratung/familienzentrum-stoetteritz",src:"https://www.dksb-leipzig.de/veranstaltungen/baby-und-krabbelzeit-9",srcL:"Kinderschutzbund Leipzig: Veranstaltungen",tip:"Bei der Anmeldung Name und Alter des Kindes angeben."},
+{n:"PAPALAPAPP: Krabbeltreff für Papas",tr:"Der Kinderschutzbund Leipzig e.V.",d:"Offener Krabbel- und Spieltreff von Papas für Papas mit Kindern bis 2 Jahre im Haus der Begegnung.",a:"Arno-Nitzsche-Straße 37, 04277 Leipzig",q:"Connewitz",ll:[51.3094,12.38812],age:[0,24],p:"günstig",pn:"3 € pro Treffen",b:true,f:["cafe"],ses:[{t:"PAPALAPAPP",wd:"mi",s:"09:30",e:"11:00",freq:"w"}],hn:"Jahresabschluss am 16.12.2026, dann wieder ab 20.01.2027.",url:"https://www.dksb-leipzig.de/eltern/veranstaltungen/begegnungen-und-austausch",src:"https://www.dksb-leipzig.de/veranstaltungen/papalapapp-offener-krabbel-und-spieltreff-fuer-papas-1-6",srcL:"Kinderschutzbund Leipzig: PAPALAPAPP",tip:"Anmeldeformular auf der Terminseite."},
+{n:"Offene Krabbelstunde im Familienzentrum GeyserHaus",tr:"GeyserHaus e.V.",d:"Wöchentliche Krabbelstunde für Eltern mit ihren Kleinsten und offenes Spiel- und Bewegungsangebot für 10 Monate bis 3 Jahre.",a:"Kleiststraße 52, 04157 Leipzig",q:"Gohlis",ll:[51.37206,12.38194],age:[0,36],p:"frei",pn:"Spiel und Bewegung kostenlos",b:true,f:[],ses:[{t:"Offene Krabbelstunde",wd:"fr",s:"10:30",e:"11:30",freq:"w"},{t:"Spiel und Bewegung (10 Monate-3 Jahre)",wd:"di",s:"14:30",e:"17:00",freq:"w"}],hn:"Krabbelstunde wegen hoher Nachfrage nur mit Anmeldung, Spiel und Bewegung ohne.",url:"https://fabi.geyserhaus.de/",src:"https://fabi.geyserhaus.de/offene-krabbelstunde/",srcL:"GeyserHaus: Offene Krabbelstunde",tip:"Für die Krabbelstunde früh anmelden."},
+{n:"Elterncafé Gohlis-Nord im Kinderhaus Naseweis",tr:"GeyserHaus e.V.",d:"Elterncafé mit Spiel- und Bewegungsmöglichkeiten für Babys und Kleinkinder, gelegentlich mit Themeninput.",a:"Jörgen-Schmidtchen-Weg 4, 04157 Leipzig",q:"Gohlis-Nord",ll:[51.37979,12.36079],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:["cafe"],ses:[{t:"Elterncafé",wd:"do",s:"09:30",e:"11:00",freq:"2w",anchor:"2026-12-17"}],hn:"Laut einer Seite in ungeraden Kalenderwochen, laut anderer am 1. und 3. Donnerstag. Bitte prüfen.",url:"https://fabi.geyserhaus.de/",src:"https://fabi.geyserhaus.de/elterncafe-in-gohlis-nord/",srcL:"GeyserHaus: Elterncafé Gohlis-Nord",tip:"Ohne Anmeldung, Kaffee und Tee vor Ort.",u:true},
+{n:"Eltern-Kind-Gruppe im CVJM Familienzentrum",tr:"CVJM Leipzig e.V.",d:"Wöchentliche Eltern-Kind-Gruppe mit Finger- und Bewegungsspielen, Liedern und kreativem Gestalten.",a:"Zeumerstraße 1, 04347 Leipzig (KulturGut)",q:"Schönefeld-Abtnaundorf",ll:[51.35932,12.40749],age:[0,36],p:"frei",pn:"kostenlos",b:false,f:[],ses:[{t:"Eltern-Kind-Gruppe",wd:"di",s:"09:00",e:"10:00",freq:"w"}],hn:"Im alten Torbogenhaus am Schloss Schönefeld. Ferienregelung nicht angegeben.",url:"https://www.cvjm-leipzig.de/website/de/ov/leipzig/familienzentrum",src:"https://www.cvjm-leipzig.de/website/de/ov/leipzig/familienzentrum/angebote/eltern-kind-gruppe",srcL:"CVJM Leipzig: Eltern-Kind-Gruppe",tip:"Ohne Anmeldung, einfach vorbeikommen."},
+{n:"FAMILIENlocal Grünau",tr:"Caritasverband Leipzig e.V.",d:"Familienfrühstück als Babytreff und mehrsprachige Eltern-Kind-Gruppe für 1 bis 3 Jahre mit Singen, Spielen und mehrsprachigen Büchern.",a:"Ringstraße 2, 04209 Leipzig",q:"Grünau-Siedlung",ll:[51.31435,12.29493],age:[0,36],p:"günstig",pn:"Frühstück 1,50 € pro Erwachsenem",b:false,f:["geschwister"],ses:[{t:"Familienfrühstück mit Baby",wd:"di",s:"09:30",e:"11:00",freq:"w"},{t:"Mehrsprachige Eltern-Kind-Gruppe",wd:"do",s:"14:30",e:"17:30",freq:"w"}],hn:"Ohne Anmeldung. Beratung auch auf Kurdisch, Arabisch und Russisch.",url:"https://www.caritas-leipzig.de/hilfeundberatung/kinderjugendlicheundfamilien/familienbildung/familienlocal/familienlocal",src:"https://www.caritas-leipzig.de/hilfeundberatung/kinderjugendlicheundfamilien/familienbildung/familienlocal/familienlocal",srcL:"Caritas Leipzig: FAMILIENlocal",tip:"Ältere Geschwister können parallel ins Offene Kinderhaus."},
+{n:"Babytreff im Stadtteilzentrum Mühlstraße 14",tr:"Mühlstraße 14 e.V.",d:"Babytreff für 5 bis 8 Monate mit Materialerfahrung, Liedern und Spielen. Monatlich internationales Stillcafé mit Hebamme.",a:"Mühlstraße 14, 04317 Leipzig",q:"Reudnitz-Thonberg",ll:[51.33008,12.40076],age:[5,8],p:"günstig",pn:"5 € pro Termin, 4 € mit Leipzig-Pass",b:true,f:["stillen"],ses:[{t:"Babytreff (5-8 Monate)",wd:"do",s:"10:00",e:"10:45",freq:"w"},{t:"Stillcafé international",date:"2026-12-14",s:"10:00",e:"11:30"}],hn:"Saal im 1. OG. Krabbelgruppe (9-11 Monate) und Nestzeit (0-9 Monate) gibt es auch, Zeiten waren online nicht sichtbar.",url:"https://www.muehlstrasse.de/haus/bereiche/familienbildung",src:"https://www.muehlstrasse.de/haus/bereiche/familienbildung/offene-angebote",srcL:"Mühlstraße 14: Familienbildung",tip:"Nach Krabbelgruppe und Nestzeit telefonisch fragen."},
+{n:"Krabbelgruppen im Familienzentrum Tüpfelhausen",tr:"Tüpfelhausen e.V.",d:"Eltern-Kind-Gruppe für das erste Lebensjahr mit monatlichem Thementag und Krabbelgruppe für 13 bis 36 Monate.",a:"Georg-Schwarz-Straße 116, 04179 Leipzig",q:"Leutzsch",ll:[51.34652,12.31679],age:[0,36],p:"günstig",pn:"4 € pro Termin oder 15 € im Monat",b:false,f:["cafe"],ses:[{t:"Krabbelgruppe 0-12 Monate",wd:"mi",s:"10:00",e:"12:00",freq:"w"},{t:"Krabbelgruppe 13-36 Monate",wd:"fr",s:"16:00",e:"18:00",freq:"w"}],hn:"Gruppe 0-12 Monate nach Winterpause ab 06.01.2027. Wochentag der älteren Gruppe ab Januar noch offen.",url:"https://tuepfelhausen.de/familienzentrum/",src:"https://tuepfelhausen.de/familienzentrum/",srcL:"Tüpfelhausen: Familienzentrum",tip:"Tram 7 bis Am langen Felde. Am letzten Mittwoch im Monat mit Frühstück."},
+{n:"Klangraum Krabbelgruppe",tr:"Nataschas Klangraum",d:"Freie Krabbelgruppe ohne festes Kurskonzept mit Orff-Instrumenten, Begrüßungs- und Abschiedslied und Tee oder Kaffee für die Eltern.",a:"Gottschedstraße 17, 04109 Leipzig",q:"Zentrum-West",ll:[51.34127,12.3668],age:[0,36],p:"günstig",pn:"Spende, Orientierung 5-10 €",b:false,f:["cafe"],ses:[{t:"Klangraum Krabbelgruppe",wd:"fr",s:"10:00",e:"11:00",freq:"w"}],hn:"An Feiertagen vorher nachfragen.",url:"https://kikudoo.com/nataschasklangraum/courses/Q8oxmE",src:"https://lipzkidz.family/event/klangraum-krabbelgruppe/2026-12-11/",srcL:"LipzKidz: Klangraum Krabbelgruppe",tip:"Buchung auch über kikudoo möglich."}
+];
+
+</script>
+<script>
+"use strict";
+const CATS = {
+  tiere:     {l:"Tiere",            c:"#C98F00"},
+  natur:     {l:"Parks und Natur",  c:"#2B7A5A"},
+  spielplatz:{l:"Spielplätze",      c:"#E05A4E"},
+  ausflug:   {l:"Museen und Cafés", c:"#3D6DB5"},
+  indoor:    {l:"Drinnen spielen",  c:"#178F9C"},
+  kurse:     {l:"Kurse",            c:"#6B5BD6"},
+  treffs:    {l:"Krabbelgruppen und Treffs", c:"#B4559F"},
+  service:   {l:"Beratung und Hilfe", c:"#5E6E7A"}
+};
+const FEATS = {wickeln:"Wickelplatz",stillen:"Stillmöglichkeit",kinderwagen:"Kinderwagen-tauglich",cafe:"Café oder Kiosk",parken:"Parken",barrierefrei:"Barrierearm",geschwister:"Geschwister willkommen"};
+const AGES = [
+  {k:"all",l:"Egal",r:null},
+  {k:"0",l:"0-3 Monate",r:[0,3]},
+  {k:"4",l:"4-6 Monate",r:[4,6]},
+  {k:"7",l:"7-12 Monate",r:[7,12]},
+  {k:"13",l:"1-2 Jahre",r:[13,24]},
+  {k:"25",l:"2-3 Jahre",r:[25,36]}
+];
+const PRICE = {frei:"kostenlos",günstig:"günstig",mittel:"mittel",teurer:"teurer"};
+const DN = ["Mo","Di","Mi","Do","Fr","Sa","So"];
+const DL = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+const DKEY = {mo:0,di:1,mi:2,do:3,fr:4,sa:5,so:6};
+
+/* ---------- Öffnungszeiten ---------- */
+const toMin = s => { const [h,m] = s.split(":").map(Number); return h*60+m; };
+const fmt = m => m>=1440 ? "24:00" : String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+function parseHours(spec){
+  if (spec === null) return {type:"termin"};
+  if (spec === "always" || spec === "public") return {type:spec};
+  const days = [[],[],[],[],[],[],[]];
+  if (spec === "closed") return {type:"closed", days};
+  spec.split("|").forEach(part => {
+    const [dr, times] = part.trim().split(/\s+/);
+    const iv = times.split(",").map(t => t.split("-").map(toMin));
+    const idx = [];
+    dr.split(",").forEach(seg => {
+      const [a,b] = seg.split("-").map(x => DKEY[x.toLowerCase()]);
+      if (b === undefined) idx.push(a); else for (let i=a;i<=b;i++) idx.push(i);
+    });
+    idx.forEach(i => { days[i] = iv; });
+  });
+  return {type:"week", days};
+}
+function statusAt(it, day, min){
+  const base = hoursStatus(it, day, min);
+  if (!it.ses.length) return base;
+  const date = dateForDay(day);
+  const todays = it.ses.filter(se => occursOn(se,date)).sort((a,b)=>toMin(a.s)-toMin(b.s));
+  const run = todays.find(se => min >= toMin(se.s) && min < toMin(se.e));
+  if (run) return {k: toMin(run.e)-min <= 15 ? "soon" : "open", t:"Läuft: "+run.t+" bis "+run.e, rank:0, live:true};
+  if (it.H.type !== "termin") return base;
+  const later = todays.find(se => toMin(se.s) > min);
+  if (later) return {k:"termin", t:later.t+" um "+later.s, rank:2.5};
+  const nx = nextOcc(it.ses, addDays(date,1), 0);
+  if (!nx) return {k:"termin", t:"Derzeit keine Termine bekannt", rank:4.5};
+  return {k:"termin", t:"Nächster Termin: "+DN[wdIdx(nx.date)]+", "+dmy(nx.date)+" um "+nx.se.s, rank:3};
+}
+function hoursStatus(it, day, min){
+  const H = it.H;
+  if (H.type === "termin") return {k:"termin", t: it.b ? "Termine mit Anmeldung" : "Feste Termine, siehe Zeiten", rank:3};
+  if (H.type === "always") return {k:"open", t:"Jederzeit zugänglich", rank:1};
+  if (H.type === "public") return {k:"open", t:"Frei zugänglich", rank:1};
+  if (H.type === "closed") return {k:"closed", t:"Derzeit Winterpause", rank:5};
+  const iv = H.days[day];
+  for (const [s,e] of iv){
+    if (min >= s && min < e){
+      return e - min <= 60 ? {k:"soon", t:"Schließt um "+fmt(e), rank:2} : {k:"open", t:"Offen bis "+fmt(e), rank:0};
+    }
+  }
+  const next = iv.find(([s]) => s > min);
+  if (next) return {k:"later", t:"Öffnet um "+fmt(next[0]), rank:4};
+  return {k:"closed", t: iv.length ? "Zu dieser Zeit geschlossen" : DL[day]+"s geschlossen", rank:5};
+}
+const isOpen = s => s.k === "open" || s.k === "soon";
+
+/* ---------- Termine (wiederkehrend und einmalig) ---------- */
+const BYDAY = ["MO","TU","WE","TH","FR","SA","SU"];
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parseYmd = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const today0 = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const wdIdx = d => (d.getDay()+6)%7;
+const dmy = d => pad(d.getDate())+"."+pad(d.getMonth()+1)+".";
+function dateForDay(day){ const t = today0(); return addDays(t, (day - wdIdx(t) + 7) % 7); }
+/* Heiligabend, Silvester und gesetzliche Feiertage in Sachsen bis Juli 2027: Serien fallen dort aus */
+const HOLI = new Set(["2026-12-24","2026-12-25","2026-12-26","2026-12-31","2027-01-01","2027-03-26","2027-03-29","2027-05-01","2027-05-06","2027-05-17"]);
+function occursOn(se, date, raw){
+  if (se.date) return ymd(date) === se.date;
+  if (wdIdx(date) !== DKEY[se.wd]) return false;
+  if (!raw && HOLI.has(ymd(date))) return false;
+  const f = se.freq || "w";
+  if (f === "w") return true;
+  if (f === "2w"){ const diff = Math.round((date - parseYmd(se.anchor)) / 864e5); return ((diff/7) % 2 + 2) % 2 === 0; }
+  const dom = date.getDate();
+  if (f === "mL") return dom + 7 > new Date(date.getFullYear(), date.getMonth()+1, 0).getDate();
+  return Math.ceil(dom/7) === Number(f.slice(1));
+}
+/* nächster Termin ab Datum/Uhrzeit: {se, date} */
+function nextOcc(list, from, fromMin){
+  for (let i=0; i<400; i++){
+    const d = addDays(from, i);
+    const hits = list.filter(se => occursOn(se,d) && (i>0 || toMin(se.s) >= fromMin)).sort((a,b)=>toMin(a.s)-toMin(b.s));
+    if (hits.length) return {se:hits[0], date:d};
+  }
+  return null;
+}
+function freqText(se){
+  if (se.date) return "einmalig am "+dmy(parseYmd(se.date))+parseYmd(se.date).getFullYear();
+  const d = DN[DKEY[se.wd]];
+  return ({w:"jede Woche", "2w":"alle 14 Tage", mL:"letzter "+d+" im Monat"})[se.freq||"w"] || ("jeden "+se.freq.slice(1)+". "+d+" im Monat");
+}
+
+/* ---------- Daten aufbereiten ---------- */
+DATA.forEach(d => { if (SES_EXISTING[d.n]) d.ses = SES_EXISTING[d.n]; });
+KRABBEL.forEach(k => DATA.push(Object.assign({c:"treffs", h:null, i:true}, k)));
+const seen = {};
+const ITEMS = DATA.map((d,i) => {
+  const key = d.ll.join(",");
+  let ll = d.ll.slice();
+  if (seen[key] !== undefined){ seen[key]++; ll = [ll[0]+0.00018*seen[key], ll[1]+0.00028*seen[key]]; } else seen[key] = 0;
+  const ses = d.ses || [];
+  return Object.assign({}, d, {id:i, ll, ses, H:parseHours(d.h), hay:(d.n+" "+d.d+" "+d.q+" "+d.a+" "+(d.tr||"")+" "+ses.map(s=>s.t).join(" ")+" "+CATS[d.c].l).toLowerCase()});
+});
+
+/* ---------- Zustand ---------- */
+const now = new Date();
+const S = {
+  day:(now.getDay()+6)%7, min:clampMin(now.getHours()*60+now.getMinutes()), live:true,
+  openOnly:true, showTermin:true, age:"all", cats:new Set(), weather:"all", feats:new Set(),
+  free:false, noBooking:false, q:"", sort:"rec", favOnly:false, favs:new Set(), me:null, sel:null, view:"list"
+};
+function clampMin(m){ return Math.min(1260, Math.max(360, Math.round(m/15)*15)); }
+
+/* ---------- Filter ---------- */
+function baseMatch(it){
+  if (S.favOnly && !S.favs.has(it.id)) return false;
+  if (S.cats.size && !S.cats.has(it.c)) return false;
+  if (S.weather === "in" && !it.i) return false;
+  if (S.weather === "out" && it.i) return false;
+  if (S.free && it.p !== "frei") return false;
+  if (S.noBooking && it.b) return false;
+  for (const f of S.feats) if (!it.f.includes(f)) return false;
+  const a = AGES.find(x => x.k === S.age).r;
+  if (a && (it.age[1] < a[0] || it.age[0] > a[1])) return false;
+  if (S.q){ for (const w of S.q.toLowerCase().split(/\s+/).filter(Boolean)) if (!it.hay.includes(w)) return false; }
+  return true;
+}
+function timeMatch(it, st){
+  if (st.k === "termin") return S.showTermin;
+  if (!S.openOnly) return true;
+  return isOpen(st);
+}
+function km(a,b){
+  const R=6371, r=Math.PI/180, dLa=(b[0]-a[0])*r, dLo=(b[1]-a[1])*r;
+  const x=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+
+/* ---------- DOM-Helfer ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const heart = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+const heartO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+function ageText(a){
+  const m = v => v>=36 ? "3 Jahre" : v>=12 && v%12===0 ? (v/12)+(v===12?" Jahr":" Jahre") : v+" Monate";
+  if (a[0]===0 && a[1]>=36) return "von Geburt an";
+  if (a[1]>=36) return "ab "+m(a[0]);
+  return (a[0]===0?"0":a[0])+" bis "+m(a[1]);
+}
+
+/* ---------- Steuerelemente aufbauen ---------- */
+function buildControls(){
+  const days = $("#days");
+  const today = (new Date().getDay()+6)%7;
+  days.innerHTML = DN.map((d,i)=>`<button data-d="${i}" aria-pressed="false">${i===today?"Heute":d}</button>`).join("") +
+    `<button class="now" id="nowBtn">Jetzt</button>`;
+  $("#ages").innerHTML = AGES.map(a=>`<button class="chip" data-a="${a.k}" aria-pressed="${a.k==="all"}">${a.l}</button>`).join("");
+  $("#cats").innerHTML = Object.entries(CATS).map(([k,v])=>`<button class="chip" data-c="${k}" style="--c:${v.c}" aria-pressed="false"><span class="dot"></span>${v.l} <span class="n" data-n="${k}"></span></button>`).join("");
+  $("#feats").innerHTML = Object.entries(FEATS).map(([k,v])=>`<button class="chip" data-f="${k}" aria-pressed="false">${v}</button>`).join("");
+  $("#bars").innerHTML = Array.from({length:16},()=>"<i></i>").join("");
+  $("#legend").innerHTML = Object.values(CATS).map(v=>`<span><i style="--c:${v.c}"></i>${v.l}</span>`).join("");
+  $("#sources").innerHTML = ITEMS.map(it=>`<li><a href="${esc(it.src)}" target="_blank" rel="noopener">${esc(it.n)}</a>: ${esc(it.srcL)}</li>`).join("");
+  if (matchMedia("(min-width:901px)").matches) $("#more").open = true;
+}
+
+function bind(){
+  $("#days").addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    if (b.id === "nowBtn"){ goNow(); return; }
+    S.day = +b.dataset.d; S.live = false; render();
+  });
+  $("#time").addEventListener("input", e=>{ S.min = +e.target.value; S.live = false; render(); });
+  $("#openOnly").addEventListener("change", e=>{ S.openOnly = e.target.checked; render(); });
+  $("#showTermin").addEventListener("change", e=>{ S.showTermin = e.target.checked; render(); });
+  $("#ages").addEventListener("click", e=>{ const b=e.target.closest("[data-a]"); if(!b) return; S.age=b.dataset.a; render(); });
+  $("#cats").addEventListener("click", e=>{ const b=e.target.closest("[data-c]"); if(!b) return; toggle(S.cats,b.dataset.c); render(); });
+  $("#feats").addEventListener("click", e=>{ const b=e.target.closest("[data-f]"); if(!b) return; toggle(S.feats,b.dataset.f); render(); });
+  $("#weather").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; S.weather=b.dataset.v; render(); });
+  $("#freeOnly").addEventListener("click", ()=>{ S.free=!S.free; render(); });
+  $("#noBooking").addEventListener("click", ()=>{ S.noBooking=!S.noBooking; render(); });
+  $("#favBtn").addEventListener("click", ()=>{ S.favOnly=!S.favOnly; render(); });
+  $("#sort").addEventListener("change", e=>{ S.sort=e.target.value; if(S.sort==="dist" && !S.me) locate(); render(); });
+  let qt; $("#q").addEventListener("input", e=>{ clearTimeout(qt); qt=setTimeout(()=>{ S.q=e.target.value.trim(); render(); },120); });
+  $("#reset").addEventListener("click", resetFilters);
+  $("#locate").addEventListener("click", locate);
+  $("#surprise").addEventListener("click", surprise);
+  $("#openMap").addEventListener("click", ()=>{ document.body.classList.add("show-map"); if(map) setTimeout(()=>map.invalidateSize(),50); });
+  $("#closeMap").addEventListener("click", ()=>document.body.classList.remove("show-map"));
+  $("#scrim").addEventListener("click", closeDetail);
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeDetail(); });
+
+  $("#view").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; S.view=b.dataset.v; render(); });
+  $("#icsAll").addEventListener("click", ()=>{
+    const items = ITEMS.filter(baseMatch).filter(it=>it.ses.length);
+    if (!items.length){ toast("In der aktuellen Auswahl gibt es keine regelmäßigen Termine"); return; }
+    downloadIcs("babywelt-leipzig-termine.ics", items.flatMap(it=>it.ses.map((se,i)=>[it,se,i])));
+  });
+  $("#detail").addEventListener("click", e=>{
+    const b = e.target.closest("[data-ics]"); if(!b || S.sel==null) return;
+    const it = ITEMS[S.sel];
+    const pairs = b.dataset.ics==="all" ? it.ses.map((se,i)=>[it,se,i]) : [[it,it.ses[+b.dataset.ics],+b.dataset.ics]];
+    downloadIcs(fileName(it.n)+".ics", pairs);
+  });
+
+  const list = $("#list");
+  list.addEventListener("click", e=>{
+    const cal = e.target.closest(".calbtn");
+    if (cal){ e.stopPropagation(); const it=ITEMS[+cal.dataset.id], i=+cal.dataset.s; downloadIcs(fileName(it.n)+".ics", [[it,it.ses[i],i]]); return; }
+    const ag = e.target.closest(".ag");
+    if (ag){ openDetail(+ag.dataset.id); return; }
+    const fav = e.target.closest(".fav");
+    const card = e.target.closest(".card");
+    if (fav){ e.stopPropagation(); toggleFav(+fav.dataset.id); return; }
+    if (card) openDetail(+card.dataset.id);
+    const act = e.target.closest("[data-act]");
+    if (act) ({reset:resetFilters, all:()=>{ $("#openOnly").checked=false; S.openOnly=false; render(); }, now:goNow})[act.dataset.act]();
+  });
+  list.addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && (e.target.classList.contains("card")||e.target.classList.contains("ag"))){ e.preventDefault(); openDetail(+e.target.dataset.id); } });
+  list.addEventListener("mouseover", e=>{ const c=e.target.closest(".card"); hl(c?+c.dataset.id:null); });
+  list.addEventListener("mouseleave", ()=>hl(null));
+}
+const toggle = (set,v) => set.has(v) ? set.delete(v) : set.add(v);
+function goNow(){ const n=new Date(); S.day=(n.getDay()+6)%7; S.min=clampMin(n.getHours()*60+n.getMinutes()); S.live=true; render(); }
+function resetFilters(){
+  Object.assign(S,{age:"all",weather:"all",free:false,noBooking:false,q:"",favOnly:false,openOnly:true,showTermin:true});
+  S.cats.clear(); S.feats.clear(); $("#q").value=""; $("#openOnly").checked=true; $("#showTermin").checked=true; render();
+}
+function toggleFav(id){
+  toggle(S.favs,id);
+  toast(S.favs.has(id) ? "Auf die Merkliste gesetzt" : "Von der Merkliste entfernt");
+  render(); if (S.sel===id) openDetail(id, true);
+}
+
+/* ---------- Rendern ---------- */
+let lastVisible = [];
+function render(){
+  // Kopf
+  const today = (new Date().getDay()+6)%7;
+  $("#dayLabel").textContent = S.day===today ? (S.live ? "Heute, gerade jetzt" : "Heute") : DL[S.day];
+  $("#timeLabel").textContent = fmt(S.min)+" Uhr";
+  $("#time").value = S.min;
+  $("#time").setAttribute("aria-valuetext", DL[S.day]+", "+fmt(S.min)+" Uhr");
+  document.querySelectorAll("#days [data-d]").forEach(b=>b.setAttribute("aria-pressed", +b.dataset.d===S.day));
+  $("#nowBtn").disabled = S.live;
+
+  // Filter-Buttons
+  document.querySelectorAll("#ages [data-a]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.a===S.age));
+  document.querySelectorAll("#cats [data-c]").forEach(b=>b.setAttribute("aria-pressed", S.cats.has(b.dataset.c)));
+  document.querySelectorAll("#feats [data-f]").forEach(b=>b.setAttribute("aria-pressed", S.feats.has(b.dataset.f)));
+  document.querySelectorAll("#weather [data-v]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.weather));
+  $("#freeOnly").setAttribute("aria-pressed", S.free);
+  $("#noBooking").setAttribute("aria-pressed", S.noBooking);
+  $("#favBtn").setAttribute("aria-pressed", S.favOnly);
+  $("#favCnt").textContent = S.favs.size;
+  const needs = S.feats.size + S.free + S.noBooking;
+  $("#needCnt").hidden = !needs; $("#needCnt").textContent = needs+" aktiv";
+  const active = S.cats.size || S.age!=="all" || S.weather!=="all" || needs || S.q || S.favOnly;
+  $("#reset").hidden = !active;
+
+  // Daten
+  const base = ITEMS.filter(baseMatch);
+  const withSt = base.map(it => ({it, st:statusAt(it,S.day,S.min)}));
+  const visible = withSt.filter(x => timeMatch(x.it,x.st));
+  if (S.me) visible.forEach(x => x.d = km(S.me, x.it.ll));
+
+  // Kategorie-Zähler (ohne Kategorie-Filter)
+  const counts = {}, savedCats = S.cats;
+  S.cats = new Set();
+  ITEMS.forEach(it=>{ if (baseMatch(it) && timeMatch(it, statusAt(it,S.day,S.min))) counts[it.c]=(counts[it.c]||0)+1; });
+  S.cats = savedCats;
+  document.querySelectorAll("[data-n]").forEach(n=>n.textContent = counts[n.dataset.n]||0);
+
+  // Histogramm: wie viele Orte mit fester Öffnungszeit zur vollen Stunde offen haben
+  const bars = document.querySelectorAll("#bars i");
+  const hist = [];
+  for (let h=6; h<22; h++) hist.push(base.filter(it=>isOpen(statusAt(it,S.day,h*60+1))).length);
+  const max = Math.max(1,...hist);
+  bars.forEach((b,i)=>{ b.style.height = (hist[i]/max*100)+"%"; b.classList.toggle("on", Math.floor(S.min/60)===i+6); b.title = (i+6)+" Uhr: "+hist[i]+" offen"; });
+
+  const live = withSt.filter(x=>x.st.live).length;
+  const openNow = withSt.filter(x=>isOpen(x.st) && !x.st.live).length;
+  const termin = withSt.filter(x=>x.st.k==="termin").length;
+  const when = S.live ? "gerade" : "zu dieser Zeit";
+  $("#answer").innerHTML = `<strong>${openNow} ${openNow===1?"Ort hat":"Orte haben"}</strong> ${when} offen` +
+    (live?`, <strong>${live} ${live===1?"Gruppe läuft":"Gruppen laufen"}</strong>`:"") +
+    (termin?`. ${termin} Kurse und Treffs finden zu anderen Zeiten statt.`:".");
+
+  // Sortierung
+  const byName = (a,b)=>a.it.n.localeCompare(b.it.n,"de");
+  const sorters = {
+    rec:(a,b)=> a.st.rank-b.st.rank || (S.favs.has(b.it.id)-S.favs.has(a.it.id)) || ((a.it.u?1:0)-(b.it.u?1:0)) || (a.d!=null? a.d-b.d:0) || byName(a,b),
+    dist:(a,b)=> (a.d??0)-(b.d??0) || byName(a,b),
+    name:byName,
+    free:(a,b)=> (a.it.p==="frei"?0:1)-(b.it.p==="frei"?0:1) || a.st.rank-b.st.rank || byName(a,b)
+  };
+  visible.sort(sorters[S.sort]);
+  lastVisible = visible;
+
+  document.querySelectorAll("#view [data-v]").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.view));
+  const nSes = base.reduce((n,it)=>n+it.ses.length,0);
+  $("#icsAllLabel").textContent = nSes ? `Alle ${nSes} Termine in den Kalender` : "Keine Termine in der Auswahl";
+  $("#sort").hidden = S.view==="week";
+
+  if (S.view === "week"){
+    const r = agenda(base);
+    $("#resCount").textContent = "Gruppen und Treffs der nächsten 7 Tage";
+    $("#list").className = "agenda";
+    $("#list").innerHTML = r.html;
+    updateMap(withSt.filter(x=>r.ids.has(x.it.id)));
+    return;
+  }
+  $("#list").className = "list";
+  $("#resCount").textContent = visible.length===1 ? "1 Angebot" : visible.length+" Angebote";
+  $("#list").innerHTML = visible.length ? visible.map(card).join("") : emptyState(base.length);
+  updateMap(visible, withSt);
+}
+
+function agenda(base){
+  const t0 = today0(), n = new Date(), nowMin = n.getHours()*60+n.getMinutes();
+  const ids = new Set(); let html = "", total = 0;
+  for (let i=0;i<7;i++){
+    const d = addDays(t0,i);
+    const rows = [];
+    base.forEach(it => it.ses.forEach((se,si) => { if (occursOn(se,d)) rows.push({it,se,si}); }));
+    rows.sort((a,b)=>toMin(a.se.s)-toMin(b.se.s) || a.it.n.localeCompare(b.it.n,"de"));
+    total += rows.length;
+    const label = (i===0?"Heute, ":i===1?"Morgen, ":"") + DL[wdIdx(d)];
+    html += `<li><h3>${label} <small>${dmy(d)} · ${rows.length} ${rows.length===1?"Termin":"Termine"}</small></h3><ul>` +
+      (rows.length ? rows.map(({it,se,si})=>{
+        ids.add(it.id);
+        const past = i===0 && toMin(se.e) <= nowMin, now = i===0 && toMin(se.s) <= nowMin && !past;
+        return `<li class="ag${past?" past":""}${now?" now":""}" data-id="${it.id}" style="--c:${CATS[it.c].c}" tabindex="0">
+          <span class="ag-t">${se.s}<br>bis ${se.e}</span>
+          <span class="ag-n"><b>${esc(it.n)}</b><small>${it.n.toLowerCase().includes(se.t.toLowerCase())?"":esc(se.t)+", "}${esc(it.q)}${it.b?", mit Anmeldung":", ohne Anmeldung"}${it.p==="frei"?", kostenlos":""}${now?", läuft gerade":""}</small></span>
+          <button class="calbtn" data-id="${it.id}" data-s="${si}" aria-label="${esc(se.t)} in den Kalender übernehmen" title="In den Kalender">${calIcon}</button>
+        </li>`; }).join("") : `<li class="empty" style="padding:10px">Keine Termine mit diesen Filtern.</li>`) + `</ul></li>`;
+  }
+  if (!total) html = `<li class="empty"><b>Keine Gruppen mit diesen Filtern.</b>Entfernt einen Filter, um mehr Termine zu sehen.<div class="acts"><button class="btn" data-act="reset">Filter zurücksetzen</button></div></li>`;
+  return {html, ids};
+}
+
+/* ---------- Kalenderdateien (.ics, RFC 5545) ---------- */
+const calIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>';
+const UNTIL = "20270731T215959Z";
+const fileName = s => s.toLowerCase().replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+const icsEsc = s => String(s).replace(/\\/g,"\\\\").replace(/\r?\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
+function fold(line){
+  // Zeilen nach RFC 5545 auf max. 75 Bytes falten (UTF-8-sicher)
+  let out = "", cur = "", bytes = 0;
+  for (const ch of line){
+    const cp = ch.codePointAt(0), b = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+    if (bytes + b > 73){ out += cur + "\r\n "; cur = ""; bytes = 1; }
+    cur += ch; bytes += b;
+  }
+  return out + cur;
+}
+const icsDT = (d, hm) => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+hm.replace(":","")+"00";
+function vevent(it, se, idx, stamp){
+  const first = se.date ? parseYmd(se.date) : (nextOcc([se], today0(), 0) || {}).date;
+  if (!first || first < today0()) return null;
+  const title = it.n.toLowerCase().includes(se.t.toLowerCase()) ? it.n : se.t+" · "+it.n;
+  let rrule = null;
+  if (!se.date){
+    const bd = BYDAY[DKEY[se.wd]], f = se.freq||"w";
+    rrule = f==="w" ? `FREQ=WEEKLY;BYDAY=${bd}` : f==="2w" ? `FREQ=WEEKLY;INTERVAL=2;BYDAY=${bd}` :
+            f==="mL" ? `FREQ=MONTHLY;BYDAY=-1${bd}` : `FREQ=MONTHLY;BYDAY=${f.slice(1)}${bd}`;
+    rrule += ";UNTIL="+UNTIL;
+  }
+  const desc = [it.d, "", it.hn, "", "Kosten: "+(it.pn||"-"), "Anmeldung: "+(it.b?"nötig":"nicht nötig"),
+    "Quelle: "+it.srcL+" "+it.src, "", "Aus der Babywelt Leipzig, Stand 10.12.2026. Ohne Gewähr: In Ferien und an Feiertagen fallen Termine oft aus, bitte vorher beim Anbieter prüfen."].join("\n");
+  const L = [
+    "BEGIN:VEVENT",
+    `UID:bw-${fileName(it.n)}-${idx}@babywelt-leipzig`,
+    "DTSTAMP:"+stamp,
+    "DTSTART;TZID=Europe/Berlin:"+icsDT(first, se.s),
+    "DTEND;TZID=Europe/Berlin:"+icsDT(first, se.e),
+    rrule && "RRULE:"+rrule,
+    ...(rrule ? [...HOLI].map(parseYmd).filter(h => h >= first && occursOn(se,h,true)).map(h => "EXDATE;TZID=Europe/Berlin:"+icsDT(h, se.s)) : []),
+    "SUMMARY:"+icsEsc(title),
+    "LOCATION:"+icsEsc(it.a),
+    `GEO:${it.ll[0].toFixed(5)};${it.ll[1].toFixed(5)}`,
+    "URL:"+it.url,
+    "DESCRIPTION:"+icsEsc(desc),
+    "TRANSP:OPAQUE",
+    "END:VEVENT"
+  ].filter(Boolean);
+  return L.map(fold).join("\r\n");
+}
+function buildIcs(pairs){
+  const n = new Date();
+  const stamp = n.getUTCFullYear()+pad(n.getUTCMonth()+1)+pad(n.getUTCDate())+"T"+pad(n.getUTCHours())+pad(n.getUTCMinutes())+pad(n.getUTCSeconds())+"Z";
+  const events = pairs.map(([it,se,i])=>vevent(it,se,i,stamp)).filter(Boolean);
+  return {count:events.length, text:[
+    "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Babywelt Leipzig//Termine//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH",
+    "X-WR-CALNAME:Babywelt Leipzig","X-WR-TIMEZONE:Europe/Berlin",
+    "BEGIN:VTIMEZONE","TZID:Europe/Berlin",
+    "BEGIN:DAYLIGHT","TZOFFSETFROM:+0100","TZOFFSETTO:+0200","TZNAME:CEST","DTSTART:19700329T020000","RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU","END:DAYLIGHT",
+    "BEGIN:STANDARD","TZOFFSETFROM:+0200","TZOFFSETTO:+0100","TZNAME:CET","DTSTART:19701025T030000","RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU","END:STANDARD",
+    "END:VTIMEZONE", ...events, "END:VCALENDAR"].join("\r\n")+"\r\n"};
+}
+function downloadIcs(name, pairs){
+  const {count, text} = buildIcs(pairs);
+  if (!count){ toast("Für diesen Termin gibt es kein künftiges Datum mehr"); return; }
+  const a = document.createElement("a");
+  a.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(text);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast(count===1 ? "Kalendertermin erstellt. Datei öffnen und hinzufügen." : count+" Termine erstellt. Datei öffnen und „Alle hinzufügen“ wählen.");
+}
+
+function card({it,st,d}){
+  const c = CATS[it.c];
+  const fav = S.favs.has(it.id);
+  return `<li class="card${S.sel===it.id?" sel":""}" data-id="${it.id}" style="--c:${c.c}" tabindex="0" aria-label="${esc(it.n)}, ${esc(st.t)}">
+    <button class="fav" data-id="${it.id}" aria-pressed="${fav}" aria-label="${fav?"Von Merkliste entfernen":"Merken"}">${fav?heart:heartO}</button>
+    <h4>${esc(it.n)}</h4>
+    <div class="meta">${c.l} in ${esc(it.q)}${d!=null?` <span class="dist">, ${d<1?Math.round(d*1000)+" m":d.toFixed(1).replace(".",",")+" km"}</span>`:""}</div>
+    <div class="row">
+      <span class="status st-${st.k}">${esc(st.t)}</span>
+      <span class="tag${it.p==="frei"?" free":""}">${PRICE[it.p]}</span>
+      <span class="tag">${it.i?"drinnen":"draußen"}</span>
+      ${it.b?'<span class="tag">Anmeldung</span>':""}
+      ${it.u?'<span class="tag warn">bitte prüfen</span>':""}
+    </div>
+  </li>`;
+}
+function emptyState(baseCount){
+  if (!baseCount) return `<li class="empty"><b>Keine Treffer für diese Filter.</b>Entfernt einen Filter oder ändert die Suche.<div class="acts"><button class="btn" data-act="reset">Filter zurücksetzen</button></div></li>`;
+  return `<li class="empty"><b>Um ${fmt(S.min)} Uhr hat hier nichts offen.</b>Schiebt die Zeitleiste auf eine andere Uhrzeit oder zeigt alle Orte unabhängig von der Öffnungszeit.<div class="acts"><button class="btn primary" data-act="all">Alle Orte zeigen</button>${S.live?"":'<button class="btn" data-act="now">Zurück zu jetzt</button>'}</div></li>`;
+}
+
+/* ---------- Detail ---------- */
+let lastFocus = null;
+function openDetail(id, keep){
+  const it = ITEMS[id]; S.sel = id;
+  const c = CATS[it.c]; const st = statusAt(it,S.day,S.min); const fav = S.favs.has(id);
+  const today = (new Date().getDay()+6)%7;
+  let hours = "";
+  if (it.H.type === "week" || it.H.type === "closed"){
+    hours = `<table class="week">${it.H.days.map((iv,i)=>`<tr class="${i===today?"today":""}"><td>${DN[i]}</td><td>${iv.length?iv.map(([s,e])=>fmt(s)+" bis "+fmt(e)).join(", "):"geschlossen"}</td></tr>`).join("")}</table>`;
+  } else if (it.H.type==="always" || it.H.type==="public"){
+    hours = `<p>Rund um die Uhr frei zugänglich.</p>`;
+  }
+  const route = `https://www.google.com/maps/dir/?api=1&destination=${it.ll[0]},${it.ll[1]}&travelmode=transit`;
+  const d = $("#detail");
+  d.style.setProperty("--c", c.c);
+  d.innerHTML = `
+    <div class="d-head">
+      <div class="cat">${c.l}</div>
+      <h2 id="dTitle">${esc(it.n)}</h2>
+      <div class="where">${esc(it.q)}, <span class="status" style="color:#fff">${esc(st.t)}</span></div>
+      <button class="d-close" id="dClose" aria-label="Schließen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="d-body">
+      ${it.u?`<div class="unc">Die Quellen waren hier nicht ganz eindeutig. Bitte vor dem Besuch beim Anbieter nachsehen.</div>`:""}
+      <p>${esc(it.d)}</p>
+      <div class="tip d-sec"><h3>Tipp von Eltern für Eltern</h3><p>${esc(it.tip)}</p></div>
+      ${it.ses.length?`<div class="d-sec"><h3>Termine</h3><ul class="ses">${it.ses.map((se,i)=>{
+          const nx = se.date ? (parseYmd(se.date) >= today0() ? {date:parseYmd(se.date)} : null) : nextOcc([se], today0(), 0);
+          return `<li><div><b>${se.date?DN[wdIdx(parseYmd(se.date))]:DN[DKEY[se.wd]]} ${se.s} bis ${se.e}</b> ${esc(se.t)}<small>${freqText(se)}${nx?", nächster Termin "+DN[wdIdx(nx.date)]+", "+dmy(nx.date):", vorbei"}</small></div>${nx?`<button class="btn sm" data-ics="${i}">${calIcon} Kalender</button>`:""}</li>`;
+        }).join("")}</ul>${it.ses.length>1?`<button class="btn" data-ics="all">${calIcon} Alle ${it.ses.length} Termine in den Kalender</button>`:""}</div>`:""}
+      <div class="d-sec"><h3>${it.ses.length?(hours?"Öffnungszeiten und Hinweise":"Hinweise"):"Öffnungszeiten und Termine"}</h3>${hours}<p style="margin-top:8px">${esc(it.hn)}</p></div>
+      <dl class="facts">
+        ${it.tr?`<dt>Träger</dt><dd>${esc(it.tr)}</dd>`:""}
+        <dt>Alter</dt><dd>${ageText(it.age)}</dd>
+        <dt>Kosten</dt><dd>${esc(it.pn)}</dd>
+        <dt>Anmeldung</dt><dd>${it.b?"nötig":"nicht nötig"}</dd>
+        <dt>Ort</dt><dd>${it.i?"drinnen":"draußen"}</dd>
+        <dt>Adresse</dt><dd>${esc(it.a)}</dd>
+      </dl>
+      ${it.f.length?`<div class="d-sec"><h3>Ausstattung laut Quelle</h3><div class="feats">${it.f.map(f=>`<span class="tag">${FEATS[f]}</span>`).join("")}</div></div>`:""}
+      <div class="actions">
+        <a class="btn primary" href="${route}" target="_blank" rel="noopener">Route mit Bus und Bahn</a>
+        <a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">Website des Anbieters</a>
+        <button class="btn" id="dFav" aria-pressed="${fav}">${fav?heart+" Gemerkt":heartO+" Merken"}</button>
+      </div>
+      <div class="src">Quelle: <a href="${esc(it.src)}" target="_blank" rel="noopener">${esc(it.srcL)}</a>, abgerufen im Dezember 2026.</div>
+    </div>`;
+  $("#dClose").onclick = closeDetail;
+  $("#dFav").onclick = () => toggleFav(id);
+  if (!keep) lastFocus = document.activeElement;
+  d.classList.add("open"); $("#scrim").classList.add("open");
+  if (!keep) d.focus();
+  document.querySelectorAll(".card").forEach(c=>c.classList.toggle("sel", +c.dataset.id===id));
+  if (map && markers[id]){ setPin(id); if(!keep) map.panTo(markers[id].getLatLng(), {animate:true}); }
+}
+function closeDetail(){
+  const d=$("#detail"); if(!d.classList.contains("open")) return;
+  d.classList.remove("open"); $("#scrim").classList.remove("open");
+  S.sel=null; document.querySelectorAll(".card.sel").forEach(c=>c.classList.remove("sel")); setPin(null);
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ---------- Karte ---------- */
+let map=null, markers={}, layer=null, meMarker=null, fitted=false;
+function initMap(){
+  if (!window.L){ $("#map").innerHTML='<div class="map-fallback"><div><b>Die Karte konnte nicht geladen werden.</b><br>Ohne Internetverbindung funktionieren Liste und Filter trotzdem.</div></div>'; return; }
+  map = L.map("map",{zoomControl:false, scrollWheelZoom:true, maxZoom:18}).setView([51.335,12.37],12);
+  L.control.zoom({position:"bottomright"}).addTo(map);
+  // Esri-Kacheln funktionieren ohne API-Key, auch wenn die Datei lokal geöffnet wird.
+  const esri = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
+  const attr = 'Karte: Esri, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende';
+  const tiles = [
+    L.tileLayer(esri("Canvas/World_Light_Gray_Base"),{maxZoom:18, maxNativeZoom:16, attribution:attr}),
+    L.tileLayer(esri("Canvas/World_Light_Gray_Reference"),{maxZoom:18, maxNativeZoom:16, pane:"overlayPane"})
+  ];
+  tiles.forEach(t=>t.addTo(map));
+  // Fallback: Wenn Esri nicht erreichbar ist, auf OpenStreetMap umschalten.
+  let errs = 0, switched = false;
+  tiles[0].on("tileerror", ()=>{
+    if (switched || ++errs < 6) return;
+    switched = true; tiles.forEach(t=>map.removeLayer(t));
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'}).addTo(map);
+  });
+  layer = L.layerGroup().addTo(map);
+  ITEMS.forEach(it=>{
+    const m = L.marker(it.ll,{icon:icon(it,false,false), keyboard:true, title:it.n, riseOnHover:true});
+    m.bindTooltip(esc(it.n),{direction:"top",offset:[0,-18],className:"tt"});
+    m.on("click",()=>openDetail(it.id));
+    markers[it.id]=m;
+  });
+}
+function icon(it, big, closed){
+  return L.divIcon({className:"", html:`<span class="pin${big?" big":""}${closed?" closed":""}" style="--c:${CATS[it.c].c}"></span>`, iconSize:[22,22], iconAnchor:[11,22]});
+}
+let visMap = {};
+function updateMap(visible){
+  if (!map) return;
+  layer.clearLayers(); visMap = {};
+  visible.forEach(({it,st})=>{
+    const m = markers[it.id]; visMap[it.id]=st;
+    m.setIcon(icon(it, S.sel===it.id, !isOpen(st) && st.k!=="termin"));
+    layer.addLayer(m);
+  });
+  if (!fitted && visible.length){ map.fitBounds(L.latLngBounds(visible.map(v=>v.it.ll)).pad(0.08)); fitted=true; }
+}
+function setPin(id){
+  if(!map) return;
+  Object.keys(visMap).forEach(k=>{ const it=ITEMS[k], st=visMap[k]; markers[k].setIcon(icon(it, +k===id, !isOpen(st)&&st.k!=="termin")); markers[k].setZIndexOffset(+k===id?1000:0); });
+}
+let hlId=null;
+function hl(id){
+  if (id===hlId) return; hlId=id;
+  document.querySelectorAll(".card.hl").forEach(c=>c.classList.remove("hl"));
+  if(!map) return;
+  if (id!=null && markers[id] && visMap[id]) { markers[id].openTooltip(); }
+  Object.keys(visMap).forEach(k=>{ if(+k!==id) markers[k].closeTooltip(); });
+}
+function locate(){
+  if (!navigator.geolocation){ toast("Standort wird von diesem Browser nicht unterstützt"); return; }
+  toast("Standort wird ermittelt ...");
+  navigator.geolocation.getCurrentPosition(p=>{
+    S.me=[p.coords.latitude,p.coords.longitude]; S.sort="dist"; $("#sort").value="dist";
+    if (map){
+      if (meMarker) meMarker.remove();
+      meMarker = L.circleMarker(S.me,{radius:9,color:"#fff",weight:3,fillColor:"#3D6DB5",fillOpacity:1}).addTo(map).bindTooltip("Ihr seid hier",{className:"tt"});
+      map.setView(S.me,14);
+    }
+    toast("Sortiert nach Entfernung"); render();
+  },()=>{ toast("Standort nicht freigegeben. Sortierung bleibt unverändert."); if(S.sort==="dist"){ S.sort="rec"; $("#sort").value="rec"; render(); } },{timeout:8000});
+}
+function surprise(){
+  const pool = lastVisible.filter(x=>isOpen(x.st));
+  const src = pool.length ? pool : lastVisible;
+  if (!src.length){ toast("Keine passenden Orte für einen Vorschlag"); return; }
+  const pick = src[Math.floor(Math.random()*src.length)];
+  document.body.classList.remove("show-map");
+  openDetail(pick.it.id);
+}
+
+/* ---------- Start ---------- */
+buildControls(); bind(); initMap(); render();
+setInterval(()=>{ if(S.live) goNow(); }, 60000);
+</script>
+</body>
+</html>
